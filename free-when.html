@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Free When?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<style>
+/* Layout: one column; the day × time-of-day grid is the hero, best times and people sit beside it on wide screens. */
+:root {
+  --bg: #f3f5f1; --surface: #ffffff; --ink: #18221d; --muted: #5d6b63; --line: #d9e0da;
+  --cell: #eef2ee; --free: #2f8f5b; --maybe: #d99a1e; --accent: #1d5f7a; --accent-ink: #ffffff; --danger: #b4412f;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "DM Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111814; --surface: #18211c; --ink: #e6ede8; --muted: #9aaba1; --line: #2b3831;
+    --cell: #1f2a24; --free: #4cc184; --maybe: #f0b545; --accent: #6bb8d6; --accent-ink: #0c1a20; --danger: #ef7a66; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: max(28px, env(safe-area-inset-top, 0px)) max(64px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 24px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 46px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+h2 { font-size: 19px; font-weight: 600; }
+p { margin: 0; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); font-weight: 700; font-family: var(--body); }
+.sub { color: var(--muted); margin-top: 6px; }
+.note { margin-top: 10px; max-width: 62ch; }
+header { display: grid; gap: 4px; }
+.banner { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 12px 14px; }
+.banner.warn { border-color: var(--maybe); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.row.between { justify-content: space-between; align-items: center; }
+label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 500; min-width: 0; }
+input[type=text], input[type=date], input[type=number], textarea, select {
+  font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; max-width: 100%; }
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; color: var(--muted); align-items: center; }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.dot.free { background: var(--free); } .dot.maybe { background: var(--maybe); }
+.dot.heat { background: linear-gradient(90deg, var(--cell), var(--free)); width: 36px; }
+button { font: inherit; cursor: pointer; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 12px; font-weight: 500; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.linkish { border: 0; background: none; color: var(--accent); padding: 0; text-decoration: underline; font-size: 13px; }
+.save { font-size: 13px; color: var(--muted); min-height: 1.5em; }
+
+.grid-scroll { overflow-x: auto; }
+table.grid { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 330px; }
+.grid th { font-weight: 500; font-size: 12px; color: var(--muted); text-align: center; padding: 2px 4px; }
+.grid th .hint { display: block; font-size: 11px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.grid th.day { text-align: left; white-space: nowrap; font-size: 13px; color: var(--ink); padding-right: 8px; width: 1%; }
+.grid th.day .dow { font-weight: 700; display: inline-block; width: 2.6em; }
+.grid th.day .dnum { font-variant-numeric: tabular-nums; color: var(--muted); }
+.grid tr.weekend th.day .dow { color: var(--accent); }
+.grid tr.past { opacity: 0.4; }
+.grid tr.week-break th, .grid tr.week-break td { padding-top: 10px; }
+.cellbtn { position: relative; width: 100%; height: 46px; border-radius: 9px; border: 2px solid transparent;
+  background: var(--cell); background: color-mix(in srgb, var(--free) calc(var(--h, 0) * 100%), var(--cell));
+  color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14px; transition: transform .08s ease; -webkit-tap-highlight-color: transparent; }
+.cellbtn.hot { color: #fff; }
+.cellbtn:active { transform: scale(0.96); }
+.cellbtn.mine-yes { border-color: var(--ink); }
+.cellbtn.mine-maybe { border-color: var(--maybe); border-style: dashed; }
+.cellbtn .tag { position: absolute; top: 3px; right: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; }
+.cellbtn.sel { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
+.cellbtn .m { font-weight: 500; font-size: 12px; opacity: 0.85; }
+
+.best, .people, .plans { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.best li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.best li:last-child { border-bottom: 0; padding-bottom: 0; }
+.best .when { font-weight: 700; }
+.best .who { font-size: 13px; color: var(--muted); }
+.count { font-variant-numeric: tabular-nums; font-size: 13px; }
+.count .f { color: var(--free); font-weight: 700; } .count .mb { color: var(--maybe); font-weight: 700; }
+.people li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; }
+.people .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.people .pn { font-size: 12px; color: var(--muted); display: block; }
+.x { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+.x:hover { color: var(--danger); }
+.empty { color: var(--muted); font-size: 14px; }
+.detail { font-size: 14px; display: grid; gap: 4px; }
+.detail .lbl { font-weight: 700; }
+.confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.form .wide { grid-column: 1 / -1; }
+.share { display: grid; gap: 6px; }
+.share code { display: block; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+.plans a { color: var(--accent); font-weight: 600; }
+details.setup summary { cursor: pointer; font-weight: 600; font-family: var(--display); }
+details.setup[open] summary { margin-bottom: 14px; }
+@media (max-width: 520px) {
+  .panel { padding: 14px 12px; }
+  table.grid { border-spacing: 3px; min-width: 0; }
+  .grid th.day { padding-right: 4px; line-height: 1.2; }
+  .grid th.day .dow, .grid th.day .dnum { display: block; width: auto; }
+  .grid th.day .dnum { font-size: 11px; }
+  .grid th { padding: 2px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cellbtn { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow" id="range">Group availability</span>
+    <h1 id="title">Free When?</h1>
+    <p class="sub" id="summary">Loading…</p>
+    <p class="note" id="plannote" hidden></p>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <!-- Start screen: create a plan -->
+  <section id="home" hidden>
+    <div class="layout">
+      <form class="panel" id="createform">
+        <h2>Start a plan</h2>
+        <p class="empty">Pick the dates, then send the link to your friends. They tap the times they're free. Nobody needs an account.</p>
+        <div class="form">
+          <label class="field wide" for="c-title">What's the plan?
+            <input type="text" id="c-title" maxlength="80" required placeholder="Games night, ski day, dinner…">
+          </label>
+          <label class="field" for="c-start">First day
+            <input type="date" id="c-start" required>
+          </label>
+          <label class="field" for="c-days">Number of days
+            <input type="number" id="c-days" min="1" max="42" value="14" required>
+          </label>
+          <label class="field wide" for="c-note">Note to friends (optional)
+            <textarea id="c-note" rows="2" maxlength="300" placeholder="Board games at mine, or dinner somewhere in Kensington"></textarea>
+          </label>
+        </div>
+        <div class="row"><button class="btn primary" type="submit" id="c-go">Create plan</button><span class="save" id="c-status" role="status"></span></div>
+      </form>
+      <aside class="panel">
+        <h2>Your plans</h2>
+        <ul class="plans" id="myplans"><li class="empty">Plans you start or answer on this device show up here.</li></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Plan screen -->
+  <section id="planview" hidden>
+    <div class="layout">
+      <section class="panel" aria-labelledby="grid-h">
+        <div class="row">
+          <label class="field" for="nick">Your name
+            <input type="text" id="nick" maxlength="40" placeholder="What friends call you" autocomplete="given-name">
+          </label>
+          <div class="legend" aria-label="Legend">
+            <span class="key"><span class="dot free"></span>Tap once: free</span>
+            <span class="key"><span class="dot maybe"></span>Twice: maybe</span>
+            <span class="key">Three times: clear</span>
+            <span class="key"><span class="dot heat"></span>More friends free</span>
+          </div>
+        </div>
+        <div class="row" id="switchrow" hidden>
+          <label class="field" for="switchsel">Answered already on another phone or computer?
+            <select id="switchsel"></select>
+          </label>
+        </div>
+        <span id="grid-h" class="eyebrow">Tap the times you're free</span>
+        <div class="grid-scroll"><table class="grid" id="grid" aria-describedby="grid-h"></table></div>
+        <label class="field" for="mynote">A note for the group (optional)
+          <input type="text" id="mynote" maxlength="140" placeholder="e.g. Saturday after 2 works, no driving">
+        </label>
+        <div class="row between">
+          <span class="save" id="save" role="status"></span>
+          <button class="btn" id="clearmine" type="button">Clear my times</button>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Results">
+        <div class="detail" id="detail"></div>
+        <div><h2 style="margin-bottom:10px">Best times</h2><ul class="best" id="best"></ul></div>
+        <div><h2 style="margin-bottom:10px" id="people-h">Who's answered</h2><ul class="people" id="people"></ul></div>
+      </aside>
+    </div>
+
+    <section class="panel" id="adminwrap" hidden style="margin-top:24px">
+      <details class="setup" id="setup">
+        <summary>Organizer settings</summary>
+        <div class="share">
+          <span class="eyebrow">Link for friends</span>
+          <code id="friendlink"></code>
+          <div class="row"><button class="btn" type="button" data-copy="friendlink">Copy friend link</button></div>
+          <span class="eyebrow" style="margin-top:8px">Your organizer link (keep this one to yourself)</span>
+          <code id="adminlink"></code>
+          <div class="row"><button class="btn" type="button" data-copy="adminlink">Copy organizer link</button></div>
+        </div>
+        <form class="form" id="editform" style="margin-top:18px">
+          <label class="field wide" for="e-title">What's the plan?
+            <input type="text" id="e-title" maxlength="80" required>
+          </label>
+          <label class="field" for="e-start">First day
+            <input type="date" id="e-start" required>
+          </label>
+          <label class="field" for="e-days">Number of days
+            <input type="number" id="e-days" min="1" max="42" required>
+          </label>
+          <label class="field wide" for="e-note">Note to friends (optional)
+            <textarea id="e-note" rows="2" maxlength="300"></textarea>
+          </label>
+          <div class="wide row"><button class="btn primary" type="submit" id="e-save">Save changes</button><span class="save" id="e-status" role="status"></span></div>
+        </form>
+      </details>
+    </section>
+  </section>
+</div>
+
+<script>
+(() => {
+  // Firebase Realtime Database address, e.g. "https://free-when-1234-default-rtdb.firebaseio.com"
+  const DB_URL = "";
+
+  const SLOTS = [
+    { key: "am", label: "Morning", hint: "9–12" },
+    { key: "pm", label: "Afternoon", hint: "12–5" },
+    { key: "ev", label: "Evening", hint: "5–late" },
+  ];
+  const POLL_MS = 8000;
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+  const rid = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); };
+  async function sha256(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+
+  const parseISO = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const todayISO = iso(new Date());
+  const dows = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const fmtDay = (d) => `${dows[d.getDay()]} ${months[d.getMonth()]} ${d.getDate()}`;
+  const PALETTE = ["#1d5f7a", "#2f8f5b", "#a3542b", "#6b4fa0", "#b0397a", "#3d6e2a", "#8a6a12", "#2b6cb0"];
+  const colorFor = (id) => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
+
+  function banner(text, warn = true) { const b = $("#banner"); b.hidden = !text; b.className = "banner" + (warn ? " warn" : ""); b.textContent = text || ""; }
+
+  async function api(path, method = "GET", body) {
+    const r = await fetch(`${DB_URL}/${path}.json`, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body === undefined ? undefined : JSON.stringify(body), cache: "no-store" });
+    if (!r.ok) { const e = new Error("http " + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }
+
+  function rememberPlan(id, title, admin) {
+    const list = store.get("fw:plans", []).filter((p) => p.id !== id);
+    list.unshift({ id, title, admin: !!admin || !!store.get("fw:admin:" + id, null) });
+    store.set("fw:plans", list.slice(0, 20));
+  }
+
+  const params = new URLSearchParams(location.search);
+  const planId = (params.get("p") || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+  const baseURL = location.origin + location.pathname;
+
+  if (!DB_URL) {
+    $("#summary").textContent = "Almost ready.";
+    banner("This page isn't connected to its database yet. Once the organizer finishes the Firebase setup, it will work here.");
+    return;
+  }
+  if (!planId) return homeScreen();
+  return planScreen();
+
+  // ───────────── Start screen
+  function homeScreen() {
+    $("#home").hidden = false;
+    $("#summary").textContent = "Find a time that works for everyone.";
+    const start = new Date(); start.setDate(start.getDate() + 1);
+    $("#c-start").value = iso(start);
+    const list = store.get("fw:plans", []), ul = $("#myplans");
+    if (list.length) {
+      ul.replaceChildren();
+      for (const p of list) {
+        const li = el("li"), a = el("a", "", p.title || "Untitled plan");
+        a.href = baseURL + "?p=" + encodeURIComponent(p.id);
+        li.append(a); if (p.admin) li.append(el("span", "empty", " · you're the organizer"));
+        ul.append(li);
+      }
+    }
+    $("#createform").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const st = $("#c-status"), btn = $("#c-go");
+      const id = rid(10), key = rid(16);
+      const plan = { title: $("#c-title").value.trim() || "Hang out", start: $("#c-start").value,
+        days: Math.min(Math.max(parseInt($("#c-days").value, 10) || 14, 1), 42), note: $("#c-note").value.trim(),
+        adminHash: await sha256(key), created: new Date().toISOString() };
+      btn.disabled = true; st.textContent = "Creating…";
+      try {
+        await api(`plans/${id}/plan`, "PUT", plan);
+        store.set("fw:admin:" + id, key);
+        rememberPlan(id, plan.title, true);
+        location.href = baseURL + "?p=" + id + "&new=1";
+      } catch { st.textContent = "Couldn't create the plan. Check your connection and try again."; btn.disabled = false; }
+    });
+  }
+
+  // ───────────── Plan screen
+  function planScreen() {
+    const S = {
+      plan: null, responses: {}, me: store.get("fw:me:" + planId, null),
+      mine: { name: "", note: "", cells: {} }, selected: null, isAdmin: false, loaded: false,
+    };
+    $("#planview").hidden = false;
+
+    // Organizer key arrives once in the link's #admin=… part; keep it on this device and tidy the address bar.
+    const m = location.hash.match(/admin=([a-z0-9]+)/i);
+    if (m) { store.set("fw:admin:" + planId, m[1]); history.replaceState(null, "", baseURL + "?p=" + planId); }
+    const adminKey = store.get("fw:admin:" + planId, null);
+
+    function days() {
+      if (!S.plan || !S.plan.start) return [];
+      const s = parseISO(S.plan.start), n = Math.min(Math.max(+S.plan.days || 14, 1), 42), out = [];
+      for (let i = 0; i < n; i++) { const d = new Date(s); d.setDate(s.getDate() + i); out.push(d); }
+      return out;
+    }
+    function all() {
+      const m = new Map(Object.entries(S.responses || {}));
+      if (S.me) m.set(S.me, S.mine);
+      for (const [id, r] of m) if (!r || !r.cells || !Object.keys(r.cells).length) m.delete(id);
+      return m;
+    }
+    const tally = (key, resp) => { const free = [], maybe = []; for (const [id, r] of resp) { const v = r.cells[key]; if (v === "yes") free.push(id); else if (v === "maybe") maybe.push(id); } return { free, maybe, score: free.length + maybe.length / 2 }; };
+    const nameOf = (id) => { const r = id === S.me ? S.mine : S.responses[id]; return (r && r.name) || (id === S.me ? "You" : "A friend"); };
+    const names = (ids) => ids.map(nameOf).join(", ");
+    const keyLabel = (key) => { const [d, s] = key.split("_"); const slot = SLOTS.find((x) => x.key === s); return fmtDay(parseISO(d)) + " · " + (slot ? slot.label : s); };
+
+    function render() {
+      const dd = days(), resp = all(), n = resp.size;
+      if (S.plan) {
+        $("#title").textContent = S.plan.title || "Free When?";
+        document.title = (S.plan.title || "Free When?") + " · Free When?";
+        if (dd.length) { const a = dd[0], b = dd[dd.length - 1]; $("#range").textContent = `${months[a.getMonth()]} ${a.getDate()} – ${months[b.getMonth()]} ${b.getDate()}, ${b.getFullYear()}`; }
+        $("#summary").textContent = n === 0 ? "Nobody has added times yet. Tap the grid to add yours." : `${n} ${n === 1 ? "person has" : "people have"} added times. Darker green means more of you are free.`;
+        const pn = $("#plannote"); pn.hidden = !S.plan.note; pn.textContent = S.plan.note || "";
+      }
+
+      // grid
+      const t = $("#grid"); t.replaceChildren();
+      if (dd.length) {
+        const thead = el("thead"), hr = el("tr"); hr.append(el("th"));
+        for (const s of SLOTS) { const th = el("th"); th.scope = "col"; th.append(document.createTextNode(s.label), el("span", "hint", s.hint)); hr.append(th); }
+        thead.append(hr); t.append(thead);
+        const tb = el("tbody");
+        dd.forEach((d, i) => {
+          const dIso = iso(d), wd = d.getDay(), tr = el("tr");
+          if (wd === 0 || wd === 6) tr.classList.add("weekend");
+          if (dIso < todayISO) tr.classList.add("past");
+          if (i > 0 && wd === 1) tr.classList.add("week-break");
+          const th = el("th", "day"); th.scope = "row"; th.append(el("span", "dow", dows[wd]), el("span", "dnum", `${months[d.getMonth()]} ${d.getDate()}`)); tr.append(th);
+          for (const s of SLOTS) {
+            const key = dIso + "_" + s.key, tl = tally(key, resp), td = el("td"), b = el("button", "cellbtn");
+            b.type = "button"; b.dataset.key = key;
+            const h = n ? tl.score / n : 0;
+            b.style.setProperty("--h", (h * 0.92).toFixed(3));
+            if (h > 0.5) b.classList.add("hot");
+            const mv = S.mine.cells[key];
+            if (mv === "yes") { b.classList.add("mine-yes"); b.append(el("span", "tag", "YOU")); }
+            if (mv === "maybe") { b.classList.add("mine-maybe"); b.append(el("span", "tag", "MAYBE")); }
+            if (S.selected === key) b.classList.add("sel");
+            if (tl.free.length) b.append(el("span", "", String(tl.free.length)));
+            if (tl.maybe.length) b.append(el("span", "m", "+" + tl.maybe.length + "?"));
+            b.setAttribute("aria-label", `${keyLabel(key)}: ${tl.free.length} free, ${tl.maybe.length} maybe` + (mv ? `, you: ${mv === "yes" ? "free" : "maybe"}` : ""));
+            td.append(b); tr.append(td);
+          }
+          tb.append(tr);
+        });
+        t.append(tb);
+      }
+
+      // selected detail
+      const det = $("#detail"); det.replaceChildren(el("h2", "", "Selected time"));
+      if (S.selected) {
+        const tl = tally(S.selected, resp);
+        det.append(el("div", "lbl", keyLabel(S.selected)));
+        det.append(el("div", "", tl.free.length ? "Free: " + names(tl.free) : "Nobody marked free yet."));
+        if (tl.maybe.length) det.append(el("div", "", "Maybe: " + names(tl.maybe)));
+        const out = [...resp.keys()].filter((id) => !tl.free.includes(id) && !tl.maybe.includes(id));
+        if (out.length) det.append(el("div", "empty", "Not marked: " + names(out)));
+      } else det.append(el("p", "empty", "Tap a time to see who's free then."));
+
+      // best times
+      const best = $("#best"); best.replaceChildren();
+      const cand = [];
+      for (const d of dd) { const dIso = iso(d); if (dIso < todayISO) continue; for (const s of SLOTS) { const key = dIso + "_" + s.key, tl = tally(key, resp); if (tl.score > 0) cand.push({ key, ...tl }); } }
+      cand.sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1));
+      if (!cand.length) best.append(el("li", "empty", "Times appear here once people add theirs."));
+      for (const c of cand.slice(0, 5)) {
+        const li = el("li"), cnt = el("span", "count");
+        li.append(el("span", "when", keyLabel(c.key)));
+        cnt.append(el("span", "f", `${c.free.length}/${n} free`));
+        if (c.maybe.length) { cnt.append(document.createTextNode(" · ")); cnt.append(el("span", "mb", `${c.maybe.length} maybe`)); }
+        li.append(cnt, el("span", "who", names(c.free) + (c.maybe.length ? (c.free.length ? "; maybe " : "Maybe ") + names(c.maybe) : "")));
+        best.append(li);
+      }
+
+      // people
+      const ppl = $("#people"); ppl.replaceChildren();
+      $("#people-h").textContent = `Who's answered (${n})`;
+      if (!n) ppl.append(el("li", "empty", "Nobody yet. Be the first."));
+      for (const [id, r] of resp) {
+        const li = el("li"), nm = nameOf(id), av = el("span", "avatar", (nm[0] || "?").toUpperCase());
+        av.style.background = colorFor(id); av.setAttribute("aria-hidden", "true");
+        const t = el("span", "nm", nm + (id === S.me ? " (you)" : ""));
+        if (r.note) t.append(el("span", "pn", r.note));
+        li.append(av, t);
+        if (S.isAdmin && id !== S.me) { const x = el("button", "x", "Remove"); x.type = "button"; x.onclick = () => confirmRemove(li, id); li.append(x); }
+        ppl.append(li);
+      }
+
+      // switch device
+      const others = Object.entries(S.responses || {}).filter(([id, r]) => id !== S.me && r && r.name);
+      const sw = $("#switchrow"); sw.hidden = !!(S.me && S.mine.cells && Object.keys(S.mine.cells).length) || !others.length;
+      if (!sw.hidden && document.activeElement !== $("#switchsel")) {
+        const sel = $("#switchsel"); sel.replaceChildren(el("option", "", "No, I'm new here"));
+        sel.firstChild.value = "";
+        for (const [id, r] of others) { const o = el("option", "", "I'm " + r.name); o.value = id; sel.append(o); }
+      }
+    }
+
+    function confirmRemove(li, id) {
+      const box = el("div", "confirm"), yes = el("button", "btn danger", "Remove"), no = el("button", "btn", "Keep");
+      box.append(el("span", "", `Remove ${nameOf(id)}'s times?`), yes, no);
+      yes.type = no.type = "button";
+      yes.onclick = async () => { yes.disabled = true; try { await api(`plans/${planId}/responses/${id}`, "DELETE"); delete S.responses[id]; render(); } catch { box.firstChild.textContent = "Couldn't remove. Try again."; yes.disabled = false; } };
+      no.onclick = render;
+      li.replaceChildren(box);
+    }
+
+    // saving: one write at a time, coalesced; each person writes only their own entry
+    let saveTimer = null, saving = false, dirty = false;
+    const saveEl = $("#save");
+    function scheduleSave() {
+      if (!S.me) { S.me = rid(12); store.set("fw:me:" + planId, S.me); }
+      dirty = true; saveEl.textContent = "Saving…"; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+    }
+    async function flush() {
+      saveTimer = null;
+      if (saving || !dirty) return;
+      saving = true; dirty = false;
+      const body = { name: S.mine.name || "", note: S.mine.note || "", cells: { ...S.mine.cells }, updated: new Date().toISOString() };
+      try {
+        await api(`plans/${planId}/responses/${S.me}`, "PUT", body);
+        S.responses[S.me] = body;
+        saveEl.textContent = S.mine.name ? "Saved. Everyone sees your times now." : "Saved. Add your name so friends know it's you.";
+        if (S.plan) rememberPlan(planId, S.plan.title);
+      } catch { dirty = true; saveEl.textContent = "Couldn't save. Check your connection; it will retry."; setTimeout(flush, 4000); }
+      finally { saving = false; if (dirty && !saveTimer) saveTimer = setTimeout(flush, 600); }
+    }
+
+    $("#grid").addEventListener("click", (e) => {
+      const b = e.target.closest(".cellbtn"); if (!b) return;
+      const key = b.dataset.key, cur = S.mine.cells[key], next = cur === "yes" ? "maybe" : cur === "maybe" ? null : "yes";
+      const cells = { ...S.mine.cells }; if (next) cells[key] = next; else delete cells[key];
+      S.mine = { ...S.mine, cells }; S.selected = key; scheduleSave(); render();
+    });
+    $("#nick").addEventListener("input", (e) => { S.mine = { ...S.mine, name: e.target.value.trim() }; store.set("fw:name", S.mine.name); scheduleSave(); render(); });
+    $("#mynote").addEventListener("input", (e) => { S.mine = { ...S.mine, note: e.target.value.trim() }; scheduleSave(); render(); });
+    $("#clearmine").addEventListener("click", () => { S.mine = { ...S.mine, cells: {} }; scheduleSave(); render(); });
+    $("#switchsel").addEventListener("change", (e) => {
+      const id = e.target.value; if (!id) return;
+      S.me = id; store.set("fw:me:" + planId, id); adoptMine(true); render();
+    });
+
+    function adoptMine(force) {
+      const r = S.me && S.responses[S.me];
+      if (!r || (!force && (dirty || saving || saveTimer))) return;
+      S.mine = { name: r.name || "", note: r.note || "", cells: { ...(r.cells || {}) } };
+      if (force || document.activeElement !== $("#nick")) $("#nick").value = S.mine.name;
+      if (force || document.activeElement !== $("#mynote")) $("#mynote").value = S.mine.note;
+    }
+
+    // organizer
+    $("#editform").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const st = $("#e-status"), btn = $("#e-save");
+      const patch = { title: $("#e-title").value.trim() || "Hang out", start: $("#e-start").value,
+        days: Math.min(Math.max(parseInt($("#e-days").value, 10) || 14, 1), 42), note: $("#e-note").value.trim() };
+      btn.disabled = true; st.textContent = "Saving…";
+      try { await api(`plans/${planId}/plan`, "PATCH", patch); S.plan = { ...S.plan, ...patch }; rememberPlan(planId, patch.title); st.textContent = "Saved. Friends see the change within a few seconds."; render(); }
+      catch { st.textContent = "Couldn't save. Check your connection and try again."; }
+      finally { btn.disabled = false; }
+    });
+    document.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-copy]"); if (!b) return;
+      const code = document.getElementById(b.dataset.copy);
+      try { await navigator.clipboard.writeText(code.textContent); b.textContent = "Copied"; }
+      catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected: copy it"; }
+      setTimeout(() => { b.textContent = b.dataset.copy === "adminlink" ? "Copy organizer link" : "Copy friend link"; }, 2500);
+    });
+    function fillEdit() {
+      if (document.activeElement && document.activeElement.closest("#editform")) return;
+      $("#e-title").value = S.plan.title || ""; $("#e-start").value = S.plan.start || todayISO;
+      $("#e-days").value = S.plan.days || 14; $("#e-note").value = S.plan.note || "";
+    }
+
+    // loading + polling
+    $("#nick").value = store.get("fw:name", "") || "";
+    S.mine.name = $("#nick").value.trim();
+    let failures = 0;
+    async function load(first) {
+      try {
+        const data = await api(`plans/${planId}`);
+        failures = 0;
+        if (!data || !data.plan) { $("#summary").textContent = "This plan doesn't exist. Check the link with whoever sent it."; $("#planview").hidden = true; banner(""); return false; }
+        S.plan = data.plan; S.responses = data.responses || {};
+        if (first) {
+          S.isAdmin = !!adminKey && (await sha256(adminKey)) === S.plan.adminHash;
+          if (S.isAdmin) {
+            $("#adminwrap").hidden = false;
+            $("#friendlink").textContent = baseURL + "?p=" + planId;
+            $("#adminlink").textContent = baseURL + "?p=" + planId + "#admin=" + adminKey;
+            if (params.get("new")) { $("#setup").open = true; history.replaceState(null, "", baseURL + "?p=" + planId); banner("Your plan is ready. Copy the friend link below and send it to the group, then add your own times.", false); }
+          }
+          if (S.me && S.responses[S.me]) rememberPlan(planId, S.plan.title);
+          adoptMine(true);
+          if (!S.mine.name) $("#nick").value = store.get("fw:name", "") || "";
+          S.mine.name = S.mine.name || $("#nick").value.trim();
+        } else adoptMine(false);
+        if (S.isAdmin) fillEdit();
+        if (!first && $("#banner").classList.contains("warn")) banner("");
+        render();
+        return true;
+      } catch {
+        failures++;
+        if (first || failures >= 2) banner("Can't reach the shared list right now. Your taps are kept and will save when the connection is back.");
+        return true;
+      }
+    }
+    load(true).then((ok) => {
+      if (!ok) return;
+      setInterval(() => { if (document.visibilityState === "visible" && !saving) load(false); }, POLL_MS);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") load(false); });
+    });
+    render();
+  }
+})();
+</script>
+</body>
+</html>
