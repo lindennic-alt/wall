@@ -52,6 +52,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
 .dot.free { background: var(--free); } .dot.maybe { background: var(--maybe); }
 .dot.heat { background: linear-gradient(90deg, var(--cell), var(--free)); width: 36px; }
 button { font: inherit; cursor: pointer; }
+.grid td.off { background: transparent; }
 .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 12px; font-weight: 500; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
@@ -176,7 +177,7 @@ details.setup[open] summary { margin-bottom: 14px; }
             <select id="switchsel"></select>
           </label>
         </div>
-        <span id="grid-h" class="eyebrow">Tap the times you're free</span>
+        <span id="grid-h" class="eyebrow">Tap the times you're free · weekdays: evenings</span>
         <div class="grid-scroll"><table class="grid" id="grid" aria-describedby="grid-h"></table></div>
         <label class="field" for="mynote">A note for the group (optional)
           <input type="text" id="mynote" maxlength="140" placeholder="e.g. Saturday after 2 works, no driving">
@@ -230,6 +231,10 @@ details.setup[open] summary { margin-bottom: 14px; }
   // Firebase Realtime Database address, e.g. "https://free-when-1234-default-rtdb.firebaseio.com"
   const DB_URL = "https://free-when-6922b-default-rtdb.firebaseio.com";
 
+  // Weekdays: evenings only. Weekends and holidays: the whole day (user, 2026-11-30).
+  const HOLIDAYS = new Set(["12-25", "12-26", "01-01"]);
+  const fullDay = (d) => d.getDay() === 0 || d.getDay() === 6 || HOLIDAYS.has(String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+  const slotsFor = (d) => fullDay(d) ? SLOTS : SLOTS.filter((s) => s.key === "ev");
   const SLOTS = [
     { key: "am", label: "Morning", hint: "9–12" },
     { key: "pm", label: "Afternoon", hint: "12–5" },
@@ -366,7 +371,9 @@ details.setup[open] summary { margin-bottom: 14px; }
           if (dIso < todayISO) tr.classList.add("past");
           if (i > 0 && wd === 1) tr.classList.add("week-break");
           const th = el("th", "day"); th.scope = "row"; th.append(el("span", "dow", dows[wd]), el("span", "dnum", `${months[d.getMonth()]} ${d.getDate()}`)); tr.append(th);
+          if (fullDay(d)) tr.classList.add("weekend");
           for (const s of SLOTS) {
+            if (!slotsFor(d).includes(s)) { tr.append(el("td", "off")); continue; }
             const key = dIso + "_" + s.key, tl = tally(key, resp), td = el("td"), b = el("button", "cellbtn");
             b.type = "button"; b.dataset.key = key;
             const h = n ? tl.score / n : 0;
@@ -400,7 +407,7 @@ details.setup[open] summary { margin-bottom: 14px; }
       // best times
       const best = $("#best"); best.replaceChildren();
       const cand = [];
-      for (const d of dd) { const dIso = iso(d); if (dIso < todayISO) continue; for (const s of SLOTS) { const key = dIso + "_" + s.key, tl = tally(key, resp); if (tl.score > 0) cand.push({ key, ...tl }); } }
+      for (const d of dd) { const dIso = iso(d); if (dIso < todayISO) continue; for (const s of slotsFor(d)) { const key = dIso + "_" + s.key, tl = tally(key, resp); if (tl.score > 0) cand.push({ key, ...tl }); } }
       cand.sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1));
       if (!cand.length) best.append(el("li", "empty", "Times appear here once people add theirs."));
       for (const c of cand.slice(0, 5)) {
