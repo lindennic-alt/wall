@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Hub TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0E1116; --panel:#161B24; --chip:#1C2230; --btn:#252D3B; --text:#EEF1F5; --dim:#B7BFCB; --mute:#8E98A8; --accent:#F2B441; --free:#7FD1B9; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+  #app { padding: 40px 72px; height: 1080px; display: flex; flex-direction: column; gap: 30px; }
+  header { display: flex; align-items: center; gap: 40px; }
+  .logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; }
+  .logo span { color: var(--accent); }
+  nav { display: flex; gap: 10px; flex: 1; }
+  .tab { padding: 12px 24px; border-radius: 999px; font-size: 22px; color: var(--dim); border: 3px solid transparent; }
+  .tab.on { background: var(--text); color: var(--bg); font-weight: 600; }
+  .clock { font-size: 24px; color: var(--dim); }
+  .hero { display: flex; gap: 40px; background: var(--panel); border-radius: 24px; padding: 36px 44px; height: 330px; }
+  .poster { flex-shrink: 0; width: 210px; height: 258px; border-radius: 14px; display: flex; align-items: flex-end; padding: 16px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1; }
+  .eyebrow { font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  h1 { margin: 10px 0; font-family: 'Space Grotesk', sans-serif; font-size: 58px; line-height: 1.05; }
+  h1 small { font-weight: 500; color: var(--mute); font-size: 36px; }
+  .why { font-size: 24px; color: var(--dim); margin: 0 0 18px; }
+  .btns { display: flex; gap: 16px; }
+  .btn { height: 64px; padding: 0 30px; border-radius: 12px; background: var(--btn); color: var(--text); font: 500 22px Inter, sans-serif; display: flex; align-items: center; border: 4px solid transparent; }
+  .rows { flex: 1; overflow: hidden; }
+  .rowsInner { transition: transform .2s; }
+  .row { margin-bottom: 28px; }
+  .row h2 { margin: 0 0 14px; font-size: 26px; font-weight: 600; }
+  .row h2 span { color: var(--mute); font-weight: 400; font-size: 20px; }
+  .track { display: flex; gap: 20px; transition: transform .2s; }
+  .card { flex-shrink: 0; width: 180px; height: 228px; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border: 4px solid transparent; }
+  .card .badge { align-self: flex-start; font-size: 15px; font-weight: 600; padding: 4px 9px; border-radius: 7px; background: rgba(0,0,0,.55); color: #fff; }
+  .card .t { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.15; }
+  .focus { border-color: #fff !important; transform: scale(1.06); box-shadow: 0 0 0 4px rgba(242,180,65,.35); }
+  .btn.focus { background: var(--accent); color: #14110A; transform: none; }
+  #detail { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); display: none; padding: 80px 120px; gap: 70px; }
+  #detail.open { display: flex; }
+  #detail .poster { width: 380px; height: 520px; font-size: 40px; }
+  .srcs { display: flex; flex-direction: column; gap: 14px; max-width: 900px; margin-top: 26px; }
+  .src { display: flex; align-items: center; gap: 20px; height: 80px; padding: 0 26px; border-radius: 14px; background: var(--chip); font-size: 26px; border: 4px solid transparent; }
+  .src .k { margin-left: auto; font-size: 20px; color: var(--dim); }
+  .src .k.free { color: var(--free); font-weight: 600; }
+  .hint { position: fixed; bottom: 26px; right: 72px; font-size: 18px; color: var(--mute); }
+  #err { color: #f08a6c; font-size: 22px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">Hub<span>TV</span></div>
+    <nav id="tabs"></nav>
+    <div class="clock" id="clock"></div>
+  </header>
+  <section class="hero" id="hero"></section>
+  <div class="rows"><div class="rowsInner" id="rows"></div></div>
+  <div id="err"></div>
+</div>
+<div id="detail"></div>
+<div class="hint">Arrows to move · OK to open · Back to close</div>
+<script>
+(function () {
+  "use strict";
+  var COLORS = ["#2E5D58", "#3B4A6B", "#5B3A4E", "#40573A", "#5A4A2E", "#2E4F5B", "#4A3B2E", "#6B2E4A", "#2E3F5B", "#3D5B4A", "#5B2E2E", "#3B3B5B"];
+  var KIND_LABEL = { free: "Free", included: "Included", rent: "Rent" };
+  var titles = [], rows = [], focus = { area: "hero", row: 0, col: 0 }, detailOpen = null, detailIdx = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function color(t) { return COLORS[hash(t.id) % COLORS.length]; }
+  function best(t) { var order = { free: 0, included: 1, rent: 2 }; return t.sources.slice().sort(function (a, b) { return order[a.kind] - order[b.kind]; })[0]; }
+  function canWatch(t) { return t.sources.some(function (s) { return s.kind !== "rent"; }); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function fmtTime(d) { var h = d.getHours(), m = d.getMinutes(); var ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return h + ":" + pad(m) + " " + ap; }
+
+  function tick() {
+    var d = new Date();
+    var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    $("clock").textContent = days[d.getDay()] + " " + fmtTime(d);
+  }
+
+  function pick() {
+    // Tonight's pick: under 2 h, free or included for you, changes daily.
+    var pool = titles.filter(function (t) { return canWatch(t) && t.kind === "movie" && t.runtime && t.runtime <= 120; });
+    if (!pool.length) pool = titles;
+    var d = new Date(); var seed = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
+    return pool[seed % pool.length];
+  }
+
+  function buildRows() {
+    var watchable = titles.filter(canWatch);
+    var easy = watchable.filter(function (t) { return t.vibes.indexOf("funny") >= 0 || t.vibes.indexOf("cozy") >= 0 || t.vibes.indexOf("romance") >= 0; });
+    var free = titles.filter(function (t) { return t.sources.some(function (s) { return s.kind === "free"; }); });
+    var shows = titles.filter(function (t) { return t.kind === "show"; });
+    var rent = titles.filter(function (t) { return !canWatch(t); });
+    rows = [
+      { name: "Easy watch", note: "funny, cozy or romance · on your services", items: easy },
+      { name: "Free tonight", note: "Kanopy, Plex, Tubi and other free services", items: free },
+      { name: "On your services", note: "Netflix, Crave, Disney+, Prime, Apple TV+", items: watchable },
+      { name: "Shows", note: "", items: shows },
+      { name: "Rent only", note: "not on anything you have", items: rent }
+    ].filter(function (r) { return r.items.length; });
+  }
+
+  function card(t) {
+    var c = el("div", "card"); c.style.background = color(t);
+    var b = best(t); c.appendChild(el("span", "badge", b.name));
+    c.appendChild(el("span", "t", t.title)); return c;
+  }
+
+  function render() {
+    var tabs = $("tabs"); tabs.innerHTML = "";
+    ["Home", "Search (soon)", "Plex (soon)", "Shelf"].forEach(function (n, i) { tabs.appendChild(el("div", "tab" + (i === 0 ? " on" : ""), n)); });
+
+    var p = rows.pickTitle, hero = $("hero"); hero.innerHTML = "";
+    var po = el("div", "poster", p.title); po.style.background = color(p); hero.appendChild(po);
+    var info = el("div"); info.style.flex = "1";
+    info.appendChild(el("div", "eyebrow", "Tonight's pick · from your shelf"));
+    var h = el("h1", null, p.title + " "); if (p.year) h.appendChild(el("small", null, "(" + p.year + ")")); info.appendChild(h);
+    var ends = p.runtime ? " · ends " + fmtTime(new Date(Date.now() + p.runtime * 60000)) + " if you start now" : "";
+    info.appendChild(el("p", "why", (p.runtime ? Math.floor(p.runtime / 60) + " h " + (p.runtime % 60) + " m" : "") + ends + " · " + best(p).name));
+    var btns = el("div", "btns");
+    btns.appendChild(el("div", "btn", "Where to watch")); btns.appendChild(el("div", "btn", "Another pick"));
+    info.appendChild(btns); hero.appendChild(info);
+
+    var wrap = $("rows"); wrap.innerHTML = "";
+    rows.forEach(function (r) {
+      var row = el("div", "row"); var h2 = el("h2", null, r.name + " ");
+      h2.appendChild(el("span", null, r.note ? "· " + r.note + " · " + r.items.length : String(r.items.length))); row.appendChild(h2);
+      var track = el("div", "track"); r.items.forEach(function (t) { track.appendChild(card(t)); }); row.appendChild(track);
+      wrap.appendChild(row);
+    });
+    paintFocus();
+  }
+
+  function paintFocus() {
+    var all = document.querySelectorAll(".focus"); for (var i = 0; i < all.length; i++) all[i].classList.remove("focus");
+    var tracks = document.querySelectorAll(".track");
+    if (focus.area === "hero") {
+      document.querySelectorAll("#hero .btn")[focus.col].classList.add("focus");
+      $("rows").style.transform = "translateY(0)";
+      for (var j = 0; j < tracks.length; j++) tracks[j].style.transform = "translateX(0)";
+    } else {
+      var track = tracks[focus.row], c = track.children[focus.col];
+      c.classList.add("focus");
+      var shift = Math.max(0, focus.col - 3) * 200; track.style.transform = "translateX(" + (-shift) + "px)";
+      var rowEls = document.querySelectorAll(".row"); var y = 0; for (var k = 0; k < focus.row; k++) y += rowEls[k].offsetHeight + 28;
+      $("rows").style.transform = "translateY(" + (-Math.max(0, y - 0)) + "px)";
+    }
+  }
+
+  function openDetail(t) {
+    detailOpen = t; detailIdx = 0;
+    var d = $("detail"); d.innerHTML = "";
+    var po = el("div", "poster", t.title); po.style.background = color(t); d.appendChild(po);
+    var info = el("div"); info.style.flex = "1";
+    info.appendChild(el("div", "eyebrow", "On your shelf"));
+    var h = el("h1", null, t.title + " "); if (t.year) h.appendChild(el("small", null, "(" + t.year + ")")); info.appendChild(h);
+    var meta = [];
+    if (t.runtime) meta.push(Math.floor(t.runtime / 60) + " h " + (t.runtime % 60) + " m", "ends " + fmtTime(new Date(Date.now() + t.runtime * 60000)) + " if you start now");
+    if (t.vibes.length) meta.push(t.vibes.join(", "));
+    info.appendChild(el("p", "why", meta.join(" · ")));
+    info.appendChild(el("div", "eyebrow", "Where to watch"));
+    var list = el("div", "srcs");
+    var order = { free: 0, included: 1, rent: 2 };
+    t.sources.slice().sort(function (a, b) { return order[a.kind] - order[b.kind]; }).forEach(function (s) {
+      var r = el("div", "src"); r.appendChild(el("span", null, s.name));
+      r.appendChild(el("span", "k" + (s.kind === "free" ? " free" : ""), KIND_LABEL[s.kind] + (s.kind === "included" && s.name !== "Netflix" ? " · family account" : "")));
+      list.appendChild(r);
+    });
+    info.appendChild(list); d.appendChild(info);
+    d.classList.add("open"); paintDetail();
+  }
+  function paintDetail() {
+    var s = document.querySelectorAll("#detail .src");
+    for (var i = 0; i < s.length; i++) s[i].classList.toggle("focus", i === detailIdx);
+  }
+  function closeDetail() { detailOpen = null; $("detail").classList.remove("open"); }
+
+  function key(e) {
+    var k = e.keyCode;
+    var LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40, OK = 13, BACK = [10009, 8, 27];
+    if (detailOpen) {
+      var n = document.querySelectorAll("#detail .src").length;
+      if (k === UP) detailIdx = Math.max(0, detailIdx - 1);
+      else if (k === DOWN) detailIdx = Math.min(n - 1, detailIdx + 1);
+      else if (BACK.indexOf(k) >= 0) closeDetail();
+      if (detailOpen) paintDetail();
+      e.preventDefault(); return;
+    }
+    if (focus.area === "hero") {
+      if (k === LEFT) focus.col = Math.max(0, focus.col - 1);
+      else if (k === RIGHT) focus.col = Math.min(1, focus.col + 1);
+      else if (k === DOWN && rows.length) { focus.area = "rows"; focus.row = 0; focus.col = 0; }
+      else if (k === OK) {
+        if (focus.col === 0) openDetail(rows.pickTitle);
+        else { var pool = titles.filter(canWatch); rows.pickTitle = pool[Math.floor(Math.random() * pool.length)]; render(); }
+      }
+    } else {
+      var len = rows[focus.row].items.length;
+      if (k === LEFT) focus.col = Math.max(0, focus.col - 1);
+      else if (k === RIGHT) focus.col = Math.min(len - 1, focus.col + 1);
+      else if (k === UP) { if (focus.row === 0) { focus.area = "hero"; focus.col = 0; } else { focus.row--; focus.col = Math.min(focus.col, rows[focus.row].items.length - 1); } }
+      else if (k === DOWN && focus.row < rows.length - 1) { focus.row++; focus.col = Math.min(focus.col, rows[focus.row].items.length - 1); }
+      else if (k === OK) openDetail(rows[focus.row].items[focus.col]);
+    }
+    paintFocus(); e.preventDefault();
+  }
+
+  try { if (window.tizen && tizen.tvinputdevice) ["MediaPlayPause", "ColorF0Red"].forEach(function (n) { try { tizen.tvinputdevice.registerKey(n); } catch (x) {} }); } catch (x) {}
+  document.addEventListener("keydown", key);
+  tick(); setInterval(tick, 15000);
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "shelf.json?v=" + Date.now());
+  xhr.onload = function () {
+    try { titles = JSON.parse(xhr.responseText).titles; buildRows(); rows.pickTitle = pick(); render(); }
+    catch (e) { $("err").textContent = "Couldn't read the shelf: " + e.message; }
+  };
+  xhr.onerror = function () { $("err").textContent = "Couldn't load the shelf (network)."; };
+  xhr.send();
+})();
+</script>
+</body>
+</html>

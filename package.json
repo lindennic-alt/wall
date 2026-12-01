@@ -1,0 +1,9 @@
+{
+  "name": "hub-tv",
+  "version": "1.0.0",
+  "description": "Hub TV: Tonight's Shelf and where to watch, for the Samsung TV (TizenBrew app module).",
+  "packageType": "app",
+  "appName": "Hub TV",
+  "appPath": "tv/loader.html",
+  "keys": ["MediaPlayPause", "ColorF0Red"]
+}
