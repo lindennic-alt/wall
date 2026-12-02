@@ -47,6 +47,23 @@ var server = http.createServer(function (req, res) {
       })(0);
     });
   }
+  if (u.pathname === '/appctl') {
+    // v3 (2026-12-02): launch an app with an app control (deep link). id = app id; op, uri, mime optional;
+    // data = JSON object {key: string or [strings]}. Used to try opening a Plex title directly.
+    try {
+      var data = [];
+      var obj = u.query.data ? JSON.parse(u.query.data) : {};
+      Object.keys(obj).forEach(function (k) {
+        data.push(new tizen.ApplicationControlData(k, [].concat(obj[k]).map(String)));
+      });
+      var ctl = new tizen.ApplicationControl(u.query.op || 'http://tizen.org/appcontrol/operation/default',
+                                             u.query.uri || null, u.query.mime || null, null, data);
+      tizen.application.launchAppControl(ctl, u.query.id || null,
+        function () { send(res, 200, { ok: true, id: u.query.id }); },
+        function (e) { send(res, 500, { ok: false, error: (u.query.id || '') + ': ' + e.name + ' ' + e.message }); });
+    } catch (e) { send(res, 500, { ok: false, error: 'appctl: ' + (e && e.message || e) }); }
+    return;
+  }
   send(res, 404, { ok: false, error: 'unknown' });
 });
 server.on('error', function (e) { /* already running (EADDRINUSE) is fine */ });
