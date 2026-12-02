@@ -45,7 +45,7 @@
   .card .badge.leaving { background: var(--leave); color: #1a0d08; }
   .card.focus { border-color: #fff; transform: scale(1.08); z-index: 2; box-shadow: 0 14px 34px rgba(0,0,0,.6); }
   .page { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; display: none; }
-  .page.open { display: block; }
+  .page.open { display: block; background: var(--bg); overflow: hidden; }
   #detail .inner { position: relative; display: flex; gap: 70px; padding: 110px 120px; }
   #detail .poster { position: relative; width: 420px; height: 630px; border-radius: 14px; background-size: cover; background-position: center; flex-shrink: 0; box-shadow: 0 24px 60px rgba(0,0,0,.6); overflow: hidden; }
   #detail .poster .ph { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; }
@@ -214,7 +214,7 @@
     var bd = el("div"); bd.style.cssText = "position:absolute;left:-60px;top:-60px;width:2040px;height:1200px;background-size:cover;background-position:center 25%;filter:blur(40px);opacity:.45;";
     if (t.poster) bd.style.backgroundImage = "url('" + t.poster + "')";
     d.appendChild(bd);
-    var sh = el("div"); sh.style.cssText = "position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(11,13,17,.7)"; d.appendChild(sh);
+    var sh = el("div"); sh.style.cssText = "position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(11,13,17,.6)"; d.appendChild(sh);
     var inner = el("div", "inner"), po = el("div", "poster"); art(po, t, true); inner.appendChild(po);
     var col = el("div");
     col.appendChild(el("div", "eyebrow", "Where to watch · OK opens the app"));

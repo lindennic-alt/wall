@@ -1,10 +1,22 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Hub TV</title>
-<style>body{margin:0;background:#0E1116;color:#B7BFCB;font:28px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}</style>
+<style>body{margin:0;background:#0B0D11;color:#B7BFCB;font:28px Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}</style>
 </head><body>Loading Hub TV…
 <script>
-// TizenBrew serves this file from the repo through jsDelivr (cached for hours).
-// Jump to the live copy on GitHub Pages so updates show up right away.
-location.replace("https://lindennic-alt.github.io/wall/tv/?v=" + Date.now());
+// TizenBrew serves this file (cached by jsDelivr). v2 (2026-12-02): instead of jumping to
+// GitHub Pages (where the TV won't let a page open other apps), fetch the live app from
+// Pages and run it here, inside TizenBrew, so it can use the TV's app controls.
+// Updates still arrive automatically: the app itself always comes fresh from Pages.
+(function () {
+  var URL = "https://lindennic-alt.github.io/wall/tv/index.html?v=" + Date.now();
+  var x = new XMLHttpRequest();
+  x.open("GET", URL);
+  x.onload = function () {
+    if (x.status !== 200) { location.replace(URL); return; }
+    document.open(); document.write(x.responseText); document.close();
+  };
+  x.onerror = function () { location.replace(URL); };
+  x.send();
+})();
 </script>
 </body></html>
