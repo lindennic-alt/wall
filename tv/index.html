@@ -43,6 +43,7 @@
   .card .ph { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.15; }
   .card .badge { position: absolute; left: 8px; top: 8px; font-size: 14px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,.7); }
   .card .badge.leaving { background: var(--leave); color: #1a0d08; }
+  .card.app { width: 300px; height: 170px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 30px; }
   .card.focus { border-color: #fff; transform: scale(1.08); z-index: 2; box-shadow: 0 14px 34px rgba(0,0,0,.6); }
   .page { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; display: none; }
   .page.open { display: block; background: var(--bg); overflow: hidden; }
@@ -91,6 +92,7 @@
     "Apple TV+": /apple ?tv/i, "Plex": /^plex/i, "Tubi": /tubi/i, "Kanopy": /kanopy/i, "Pluto TV": /pluto/i,
     "YouTube": /^youtube$/i, "Global TV": /global/i, "Knowledge": /knowledge/i };
   var TABS = ["Home", "Search", "PS5", "Info"];
+  var FAVS = [["Plex", /^plex/i, "#E5A00D"], ["Crave", /crave/i, "#1B4BA0"], ["Disney+", /disney/i, "#113CCF"], ["Prime Video", /prime ?video|amazon/i, "#1A98FF"], ["Apple TV", /apple ?tv/i, "#333333"], ["YouTube", /^youtube$/i, "#C4302B"], ["Kanopy", /kanopy/i, "#2E6E6A"], ["Tubi", /tubi/i, "#7408FF"], ["Netflix", /netflix/i, "#B20710"]];
   var SEARCH_APPS = ["Kanopy", "Crave", "Disney+", "Prime Video", "Apple TV+", "Netflix", "Tubi", "Plex"];
 
   var titles = [], rows = [], pickT = null, lightsOut = "";
@@ -185,6 +187,11 @@
   }
   function renderInfo(t, isPick) {
     var info = $("info"); info.innerHTML = "";
+    if (t.app) {
+      var col0 = el("div"); col0.appendChild(el("div", "eyebrow", "Your apps"));
+      col0.appendChild(el("h1", null, t.title)); col0.appendChild(el("div", "meta", "OK to open. Back in the app brings you to where you were; say \u201cOpen TizenBrew\u201d to come back here."));
+      info.appendChild(col0); $("backdrop").style.backgroundImage = "none"; return;
+    }
     var big = el("div", "big"); art(big, t); info.appendChild(big);
     var col = el("div");
     col.appendChild(el("div", "eyebrow", isPick ? "Tonight's pick · from your shelf" : (t.kind === "show" ? "Show" : "Movie") + " · on your shelf"));
@@ -200,6 +207,7 @@
     $("backdrop").style.backgroundImage = t.poster ? "url('" + t.poster + "')" : "none";
   }
   function card(t) {
+    if (t.app) { var a = el("div", "card app", t.title); a.style.backgroundColor = t.color; return a; }
     var c = el("div", "card"); art(c, t, true);
     var b = best(t);
     if (b.kind === "leaving") c.appendChild(el("div", "badge leaving", "Leaving Netflix"));
@@ -333,9 +341,31 @@
       else if (k === R) colIdx[rowIdx] = Math.min(len - 1, colIdx[rowIdx] + 1);
       else if (k === U) { if (rowIdx === 0) area = "pick"; else rowIdx--; }
       else if (k === D && rowIdx < rows.length - 1) rowIdx++;
-      else if (k === OK) { openDetail(rows[rowIdx].items[colIdx[rowIdx]]); e.preventDefault(); return; }
+      else if (k === OK) {
+        var it = rows[rowIdx].items[colIdx[rowIdx]];
+        if (it.app) { openApp(it); e.preventDefault(); return; }
+        openDetail(it); e.preventDefault(); return;
+      }
     }
     paint(); e.preventDefault();
+  }
+
+  function openApp(it) {
+    toast("Opening " + it.title + "…");
+    helper("/launch?id=" + encodeURIComponent(it.appId), function (ok, d) { if (!ok) toast("Couldn't open " + it.title + ": " + ((d && d.error) || "?")); });
+  }
+  function loadApps() {
+    helper("/apps", function (ok, d) {
+      if (!ok) return;
+      var visible = d.apps.filter(function (a) { return a.show !== false; }), items = [];
+      FAVS.forEach(function (f) {
+        var hit = visible.filter(function (a) { return f[1].test(a.name || ""); })[0];
+        if (hit) items.push({ app: true, id: "app-" + hit.id, appId: hit.id, title: f[0], color: f[2], sources: [], vibes: [] });
+      });
+      if (!items.length) return;
+      rows.unshift({ name: "Your apps", note: "", items: items }); colIdx.unshift(0);
+      renderRows(); paint();
+    });
   }
 
   function toggleDebug() {
@@ -374,7 +404,7 @@
   xhr.onload = function () {
     try {
       var data = JSON.parse(xhr.responseText); titles = data.titles; lightsOut = data.lights_out || ""; window.__built = data.built;
-      build(); renderRows(); paint(); tick();
+      build(); renderRows(); paint(); tick(); loadApps();
     } catch (e) { toast("Couldn't read the shelf: " + e.message); }
   };
   xhr.onerror = function () { toast("Couldn't load the shelf (network)."); };
