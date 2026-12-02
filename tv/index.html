@@ -142,32 +142,9 @@
     x.ontimeout = function () { fin(false, { error: "helper timed out" }); };
     x.send();
   }
-  // Plex deep link (experiment, 2026-12-02): send Plex an app control naming the title's Discover key.
-  // Plex's TV app isn't documented to read one; if it ignores it, Plex just opens (title is on the Watchlist).
-  function launchPlex(t) {
-    toast("Opening " + t.title + " in Plex…");
-    var key = "/library/metadata/" + t.plex;
-    var payload = JSON.stringify({ values: JSON.stringify({ key: key, ratingKey: t.plex, type: t.kind, server: "tv.plex.provider.discover" }) });
-    // The page itself has no tizen object on this TV, so ask the helper for the app list (fix 2026-12-02).
-    helper("/apps", function (okA, dA) {
-      var list = okA ? dA.apps : [];
-      var hit = list.filter(function (a) { return /^plex/i.test(a.name || "") && a.show !== false; })[0] ||
-                list.filter(function (a) { return /^plex/i.test(a.name || ""); })[0];
-      if (!hit) return launch("Plex");
-      // v2: remote-control route (helper /plexgo); falls back to the app-control try on an old helper.
-      helper("/plexgo?id=" + encodeURIComponent(hit.id) + "&key=" + encodeURIComponent(t.plex), function (ok) {
-        if (ok) return;
-      helper("/appctl?id=" + encodeURIComponent(hit.id) + "&uri=" + encodeURIComponent("plex://preplay/?metadataKey=" + encodeURIComponent(key) + "&server=tv.plex.provider.discover") +
-        "&data=" + encodeURIComponent(JSON.stringify({ PAYLOAD: payload, key: key, ratingKey: t.plex })), function (ok, d) {
-        if (ok) return;
-        toast("Plex deep link failed (" + ((d && d.error) || "?") + "), opening Plex");
-        launch("Plex");
-      });
-      });
-    });
-  }
+  // Opening a Plex title directly was tested 2026-12-02 and doesn't work on this TV (app control ignored,
+  // no local remote port, server-relayed commands ignored), so Plex just opens; titles are on the Watchlist.
   function launch(service, t) {
-    if (service === "Plex" && t && t.plex) return launchPlex(t);
     var re = APP_MATCH[service];
     if (!re) { toast(service + ": rent or buy it in the Prime Video or Apple TV app."); return; }
     toast("Opening " + service + "…");
@@ -400,7 +377,6 @@
     var lines = ["Hub TV diagnostics (press Info again to close)", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
     helper("/apps", function (ok, dd) {
       lines.push("helper: " + (ok ? "running, " + dd.apps.length + " apps" : "not working (" + (dd && dd.error) + ")"));
-      if (ok) helper("/plexlog", function (ok2, pl) { if (ok2 && pl.log.length) { lines.splice(4, 0, "Plex remote test:", "  " + pl.log.join("\n  ")); d.textContent = lines.join("\n"); } });
       if (ok) { dd.apps.filter(function (a) { return a.show !== false; }).slice(0, 70).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); }); d.textContent = lines.join("\n"); d.style.display = "block"; return; }
       directList();
     });
