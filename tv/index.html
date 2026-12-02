@@ -79,7 +79,7 @@
 <div class="page" id="search"></div>
 <div id="toast"></div>
 <pre id="debug"></pre>
-<div class="hint">Arrows · OK · Back · Red button: diagnostics</div>
+<div class="hint">Arrows · OK · Back</div>
 <script>
 (function () {
   "use strict";
@@ -90,7 +90,7 @@
   var APP_MATCH = { "Netflix": /netflix/i, "Prime Video": /prime ?video|amazon/i, "Disney+": /disney/i, "Crave": /crave/i,
     "Apple TV+": /apple ?tv/i, "Plex": /^plex/i, "Tubi": /tubi/i, "Kanopy": /kanopy/i, "Pluto TV": /pluto/i,
     "YouTube": /^youtube$/i, "Global TV": /global/i, "Knowledge": /knowledge/i };
-  var TABS = ["Home", "Search", "PS5"];
+  var TABS = ["Home", "Search", "PS5", "Info"];
   var SEARCH_APPS = ["Kanopy", "Crave", "Disney+", "Prime Video", "Apple TV+", "Netflix", "Tubi", "Plex"];
 
   var titles = [], rows = [], pickT = null, lightsOut = "";
@@ -128,11 +128,30 @@
     try { tizen.application.getAppsInfo(function (list) { installed = list; cb(list); }, function () { cb([]); }); }
     catch (e) { cb(null); }
   }
+  var HELPER = "http://127.0.0.1:8083";
+  function helper(path, cb) {
+    var x = new XMLHttpRequest(); var done = false;
+    function fin(ok, data) { if (done) return; done = true; cb(ok, data); }
+    try { x.open("GET", HELPER + path); } catch (e) { return fin(false, { error: e.message }); }
+    x.timeout = 4000;
+    x.onload = function () { var d = {}; try { d = JSON.parse(x.responseText); } catch (e) {} fin(x.status === 200 && d.ok, d); };
+    x.onerror = function () { fin(false, { error: "helper not running" }); };
+    x.ontimeout = function () { fin(false, { error: "helper timed out" }); };
+    x.send();
+  }
   function launch(service) {
     var re = APP_MATCH[service];
     if (!re) { toast(service + ": rent or buy it in the Prime Video or Apple TV app."); return; }
+    toast("Opening " + service + "…");
+    helper("/launch?match=" + encodeURIComponent(re.source), function (ok, d) {
+      if (ok) return;
+      if (d && d.error === "not installed") { toast(service + " isn't installed on this TV. Install it from Apps."); return; }
+      launchDirect(service, re, d && d.error);
+    });
+  }
+  function launchDirect(service, re, why) {
     apps(function (list) {
-      if (list === null) { toast("Can't open apps from here yet. Press Home and open " + service + "."); return; }
+      if (list === null) { toast("Can't open " + service + " yet (" + (why || "no app access") + "). Press Home and open it. Info tab shows details."); return; }
       var hit = list.filter(function (a) { return re.test(a.name || ""); })[0];
       if (!hit) { toast(service + " isn't installed on this TV. Install it from Apps."); return; }
       try { tizen.application.launch(hit.id, function () {}, function (e) { toast("Couldn't open " + service + ": " + e.message); }); }
@@ -296,6 +315,7 @@
       else if (k === D) area = "pick";
       else if (k === OK) {
         if (TABS[tabIdx] === "Search") { openSearch(); e.preventDefault(); return; }
+        if (TABS[tabIdx] === "Info") { toggleDebug(); e.preventDefault(); return; }
         if (TABS[tabIdx] === "PS5") toast("PS5: press the PS button on the controller and the TV switches to it (needs Anynet+ HDMI-CEC on). Or Home → Connected Devices → PS5.");
         else area = "pick";
       }
@@ -319,12 +339,17 @@
 
   function toggleDebug() {
     var d = $("debug"); if (d.style.display === "block") { d.style.display = "none"; return; }
-    var lines = ["Hub TV diagnostics", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
-    apps(function (list) {
+    var lines = ["Hub TV diagnostics (press Info again to close)", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
+    helper("/apps", function (ok, dd) {
+      lines.push("helper: " + (ok ? "running, " + dd.apps.length + " apps" : "not working (" + (dd && dd.error) + ")"));
+      if (ok) { dd.apps.slice(0, 60).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); }); d.textContent = lines.join("\n"); d.style.display = "block"; return; }
+      directList();
+    });
+    function directList() { apps(function (list) {
       lines.push(list === null ? "apps: can't list (no tizen.application)" : "apps installed: " + list.length);
       if (list) list.slice(0, 70).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); });
       d.textContent = lines.join("\n"); d.style.display = "block";
-    });
+    }); }
   }
 
   function tick() {
