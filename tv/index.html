@@ -151,11 +151,15 @@
     apps(function (list) {
       var hit = (list || []).filter(function (a) { return /^plex/i.test(a.name || "") && a.show !== false; })[0];
       if (!hit) return launch("Plex");
+      // v2: remote-control route (helper /plexgo); falls back to the app-control try on an old helper.
+      helper("/plexgo?id=" + encodeURIComponent(hit.id) + "&key=" + encodeURIComponent(t.plex), function (ok) {
+        if (ok) return;
       helper("/appctl?id=" + encodeURIComponent(hit.id) + "&uri=" + encodeURIComponent("plex://preplay/?metadataKey=" + encodeURIComponent(key) + "&server=tv.plex.provider.discover") +
         "&data=" + encodeURIComponent(JSON.stringify({ PAYLOAD: payload, key: key, ratingKey: t.plex })), function (ok, d) {
         if (ok) return;
         toast("Plex deep link failed (" + ((d && d.error) || "?") + "), opening Plex");
         launch("Plex");
+      });
       });
     });
   }
@@ -393,6 +397,7 @@
     var lines = ["Hub TV diagnostics (press Info again to close)", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
     helper("/apps", function (ok, dd) {
       lines.push("helper: " + (ok ? "running, " + dd.apps.length + " apps" : "not working (" + (dd && dd.error) + ")"));
+      if (ok) helper("/plexlog", function (ok2, pl) { if (ok2 && pl.log.length) { lines.splice(4, 0, "Plex remote test:", "  " + pl.log.join("\n  ")); d.textContent = lines.join("\n"); } });
       if (ok) { dd.apps.filter(function (a) { return a.show !== false; }).slice(0, 70).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); }); d.textContent = lines.join("\n"); d.style.display = "block"; return; }
       directList();
     });

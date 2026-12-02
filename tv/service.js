@@ -64,7 +64,50 @@ var server = http.createServer(function (req, res) {
     } catch (e) { send(res, 500, { ok: false, error: 'appctl: ' + (e && e.message || e) }); }
     return;
   }
+  if (u.pathname === '/plexgo') {
+    // v4 (2026-12-02): the app-control deep link is ignored by Plex. Try Plex's remote-control
+    // ("companion") port instead: launch Plex, then ask it on 127.0.0.1:32500 to show the title's page.
+    plexlog = ['plexgo ' + new Date().toISOString() + ' key=' + u.query.key];
+    try {
+      tizen.application.launch(u.query.id, function () { plexlog.push('launched ' + u.query.id); },
+        function (e) { plexlog.push('launch failed: ' + e.message); });
+    } catch (e) { plexlog.push('launch error: ' + e.message); }
+    companion(u.query.key, 0);
+    return send(res, 200, { ok: true });
+  }
+  if (u.pathname === '/plexlog') return send(res, 200, { ok: true, log: plexlog });
   send(res, 404, { ok: false, error: 'unknown' });
 });
+
+var plexlog = [];
+var cmd = 1;
+var PH = { 'X-Plex-Client-Identifier': 'hub-tv-helper', 'X-Plex-Product': 'Hub TV', 'X-Plex-Device-Name': 'Hub TV', 'Accept': 'application/json' };
+function get(path, cb) {
+  var r = http.get({ host: '127.0.0.1', port: 32500, path: path, headers: PH, timeout: 3000 }, function (res) {
+    var b = ''; res.on('data', function (c) { b += c; }); res.on('end', function () { cb(null, res.statusCode, b); });
+  });
+  r.on('timeout', function () { r.abort(); });
+  r.on('error', function (e) { cb(e); });
+}
+function companion(key, tries) {
+  // Poll every 3 s for ~30 s while Plex starts.
+  setTimeout(function () {
+    get('/resources', function (err, code, body) {
+      if (err || code !== 200) {
+        if (tries < 10) return companion(key, tries + 1);
+        plexlog.push('no remote-control port on 32500 (' + (err ? err.code || err.message : code) + ')');
+        return;
+      }
+      plexlog.push('32500 /resources ' + code + ': ' + body.slice(0, 300));
+      var m = /machineIdentifier="([^"]+)"/.exec(body) || /"machineIdentifier":"([^"]+)"/.exec(body);
+      if (m) PH['X-Plex-Target-Client-Identifier'] = m[1];
+      var q = '?key=' + encodeURIComponent('/library/metadata/' + key) + '&providerIdentifier=tv.plex.provider.discover' +
+              '&protocol=https&address=discover.provider.plex.tv&port=443&type=video&commandID=' + (cmd++);
+      get('/player/mirror/details' + q, function (e2, c2, b2) {
+        plexlog.push('mirror/details: ' + (e2 ? e2.message : c2 + ' ' + b2.slice(0, 200)));
+      });
+    });
+  }, tries ? 3000 : 6000);
+}
 server.on('error', function (e) { /* already running (EADDRINUSE) is fine */ });
 server.listen(8083, '127.0.0.1');
