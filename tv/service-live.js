@@ -47,27 +47,6 @@ var server = http.createServer(function (req, res) {
       })(0);
     });
   }
-  if (u.pathname === '/probe') {
-    // 2026-12-02: which installed apps say they handle a system "search for this word" request
-    // (or opening a web link)? Read-only: nothing is launched.
-    var tests = [
-      ['search', new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/search', null, null, null,
-        [new tizen.ApplicationControlData('http://tizen.org/appcontrol/data/keyword', ['Andor'])])],
-      ['view web link', new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', 'https://www.disneyplus.com/series/andor/', null, null, [])],
-      ['view (any)', new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/view', null, null, null, [])]
-    ];
-    var out = [];
-    (function next(i) {
-      if (i >= tests.length) return send(res, 200, { ok: true, probe: out });
-      try {
-        tizen.application.findAppControl(tests[i][1], function (infos) {
-          out.push(tests[i][0] + ': ' + (infos.length ? infos.map(function (a) { return a.name + ' (' + a.id + ')'; }).join(', ') : 'none'));
-          next(i + 1);
-        }, function (e) { out.push(tests[i][0] + ': ' + e.name + ' ' + e.message); next(i + 1); });
-      } catch (e) { out.push(tests[i][0] + ': error ' + e.message); next(i + 1); }
-    })(0);
-    return;
-  }
   send(res, 404, { ok: false, error: 'unknown' });
 });
 server.on('error', function (e) { /* already running (EADDRINUSE) is fine */ });
