@@ -73,11 +73,13 @@
   function color(t) { return COLORS[hash(t.id) % COLORS.length]; }
   function best(t) { var order = { free: 0, included: 1, rent: 2 }; return t.sources.slice().sort(function (a, b) { return order[a.kind] - order[b.kind]; })[0]; }
   function canWatch(t) { return t.sources.some(function (s) { return s.kind !== "rent"; }); }
+  // Calgary time: Alberta is UTC-6 all year (2026); the TV's own zone may still say UTC-7.
+  function now() { var d = new Date(); return new Date(d.getTime() + (d.getTimezoneOffset() - 360) * 60000); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function fmtTime(d) { var h = d.getHours(), m = d.getMinutes(); var ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return h + ":" + pad(m) + " " + ap; }
 
   function tick() {
-    var d = new Date();
+    var d = now();
     var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     $("clock").textContent = days[d.getDay()] + " " + fmtTime(d);
   }
@@ -86,7 +88,7 @@
     // Tonight's pick: under 2 h, free or included for you, changes daily.
     var pool = titles.filter(function (t) { return canWatch(t) && t.kind === "movie" && t.runtime && t.runtime <= 120; });
     if (!pool.length) pool = titles;
-    var d = new Date(); var seed = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
+    var d = now(); var seed = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
     return pool[seed % pool.length];
   }
 
@@ -120,7 +122,7 @@
     var info = el("div"); info.style.flex = "1";
     info.appendChild(el("div", "eyebrow", "Tonight's pick · from your shelf"));
     var h = el("h1", null, p.title + " "); if (p.year) h.appendChild(el("small", null, "(" + p.year + ")")); info.appendChild(h);
-    var ends = p.runtime ? " · ends " + fmtTime(new Date(Date.now() + p.runtime * 60000)) + " if you start now" : "";
+    var ends = p.runtime ? " · ends " + fmtTime(new Date(now().getTime() + p.runtime * 60000)) + " if you start now" : "";
     info.appendChild(el("p", "why", (p.runtime ? Math.floor(p.runtime / 60) + " h " + (p.runtime % 60) + " m" : "") + ends + " · " + best(p).name));
     var btns = el("div", "btns");
     btns.appendChild(el("div", "btn", "Where to watch")); btns.appendChild(el("div", "btn", "Another pick"));
@@ -160,7 +162,7 @@
     info.appendChild(el("div", "eyebrow", "On your shelf"));
     var h = el("h1", null, t.title + " "); if (t.year) h.appendChild(el("small", null, "(" + t.year + ")")); info.appendChild(h);
     var meta = [];
-    if (t.runtime) meta.push(Math.floor(t.runtime / 60) + " h " + (t.runtime % 60) + " m", "ends " + fmtTime(new Date(Date.now() + t.runtime * 60000)) + " if you start now");
+    if (t.runtime) meta.push(Math.floor(t.runtime / 60) + " h " + (t.runtime % 60) + " m", "ends " + fmtTime(new Date(now().getTime() + t.runtime * 60000)) + " if you start now");
     if (t.vibes.length) meta.push(t.vibes.join(", "));
     info.appendChild(el("p", "why", meta.join(" · ")));
     info.appendChild(el("div", "eyebrow", "Where to watch"));
