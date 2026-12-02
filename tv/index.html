@@ -377,6 +377,7 @@
     var lines = ["Hub TV diagnostics (press Info again to close)", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
     helper("/apps", function (ok, dd) {
       lines.push("helper: " + (ok ? "running, " + dd.apps.length + " apps" : "not working (" + (dd && dd.error) + ")"));
+      if (ok) helper("/probe", function (okP, pr) { lines.splice(4, 0, "Search probe:", "  " + (okP ? pr.probe.join("\n  ") : "not available (" + ((pr && pr.error) || "restart the TV") + ")")); d.textContent = lines.join("\n"); });
       if (ok) { dd.apps.filter(function (a) { return a.show !== false; }).slice(0, 70).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); }); d.textContent = lines.join("\n"); d.style.display = "block"; return; }
       directList();
     });
