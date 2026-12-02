@@ -148,8 +148,11 @@
     toast("Opening " + t.title + " in Plex…");
     var key = "/library/metadata/" + t.plex;
     var payload = JSON.stringify({ values: JSON.stringify({ key: key, ratingKey: t.plex, type: t.kind, server: "tv.plex.provider.discover" }) });
-    apps(function (list) {
-      var hit = (list || []).filter(function (a) { return /^plex/i.test(a.name || "") && a.show !== false; })[0];
+    // The page itself has no tizen object on this TV, so ask the helper for the app list (fix 2026-12-02).
+    helper("/apps", function (okA, dA) {
+      var list = okA ? dA.apps : [];
+      var hit = list.filter(function (a) { return /^plex/i.test(a.name || "") && a.show !== false; })[0] ||
+                list.filter(function (a) { return /^plex/i.test(a.name || ""); })[0];
       if (!hit) return launch("Plex");
       // v2: remote-control route (helper /plexgo); falls back to the app-control try on an old helper.
       helper("/plexgo?id=" + encodeURIComponent(hit.id) + "&key=" + encodeURIComponent(t.plex), function (ok) {
