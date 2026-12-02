@@ -107,7 +107,8 @@
   function now() { return toCal(new Date()); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function fmt(d) { var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return h + ":" + pad(m) + " " + ap; }
-  function sorted(t) { return t.sources.slice().sort(function (a, b) { return ORDER[a.kind] - ORDER[b.kind]; }); }
+  // Plex first when the title is on the Plex Watchlist (user, 2026-12-02: OK on Paris, Texas opened Tubi).
+  function sorted(t) { return t.sources.slice().sort(function (a, b) { return (t.plex ? (b.name === "Plex") - (a.name === "Plex") : 0) || ORDER[a.kind] - ORDER[b.kind]; }); }
   function best(t) { return sorted(t)[0]; }
   function canWatch(t) { return t.sources.some(function (s) { return s.kind !== "rent"; }); }
   function leaving(t) { return t.sources.some(function (s) { return s.kind === "leaving"; }); }
@@ -186,6 +187,7 @@
     var easy = watch.filter(function (t) { return /funny|cozy|romance/.test(t.vibes.join(" ")); });
     var free = titles.filter(function (t) { return t.sources.some(function (s) { return s.kind === "free"; }); });
     rows = [
+      { name: "On your Plex", note: "on your Plex Watchlist: OK twice to play", items: titles.filter(function (t) { return t.plex; }) },
       { name: "Before Netflix ends", note: "on your shelf and on Netflix for now", items: titles.filter(leaving) },
       { name: "Easy watch", note: "funny, cozy or romance", items: easy },
       { name: "Free tonight", note: "Kanopy, Plex, Tubi and other free services", items: free },
