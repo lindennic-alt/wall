@@ -145,7 +145,8 @@
     toast("Opening " + service + "…");
     helper("/launch?match=" + encodeURIComponent(re.source), function (ok, d) {
       if (ok) return;
-      if (d && d.error === "not installed") { toast(service + " isn't installed on this TV. Install it from Apps."); return; }
+      if (d && d.error === "not installed") { toast(service + " wasn't found on this TV (installed under another name?). The Info tab lists the TV's apps."); return; }
+      if (d && d.error && d.error.indexOf(":") > 0) { toast("Couldn't open " + service + ": " + d.error); return; }
       launchDirect(service, re, d && d.error);
     });
   }
@@ -342,7 +343,7 @@
     var lines = ["Hub TV diagnostics (press Info again to close)", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
     helper("/apps", function (ok, dd) {
       lines.push("helper: " + (ok ? "running, " + dd.apps.length + " apps" : "not working (" + (dd && dd.error) + ")"));
-      if (ok) { dd.apps.slice(0, 60).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); }); d.textContent = lines.join("\n"); d.style.display = "block"; return; }
+      if (ok) { dd.apps.filter(function (a) { return a.show !== false; }).slice(0, 70).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); }); d.textContent = lines.join("\n"); d.style.display = "block"; return; }
       directList();
     });
     function directList() { apps(function (list) {
