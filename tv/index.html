@@ -6,223 +6,352 @@
 <title>Hub TV</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0E1116; --panel:#161B24; --chip:#1C2230; --btn:#252D3B; --text:#EEF1F5; --dim:#B7BFCB; --mute:#8E98A8; --accent:#F2B441; --free:#7FD1B9; }
+  :root { --bg:#0B0D11; --chip:rgba(37,45,59,.85); --text:#EEF1F5; --dim:#C3CAD5; --mute:#8E98A8; --accent:#F2B441; --free:#7FD1B9; --leave:#F08A6C; }
   * { box-sizing: border-box; }
   html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
-  #app { padding: 40px 72px; height: 1080px; display: flex; flex-direction: column; gap: 30px; }
-  header { display: flex; align-items: center; gap: 40px; }
-  .logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; }
+  #backdrop { position: fixed; left: -60px; top: -60px; width: 2040px; height: 1200px; background-size: cover; background-position: center 25%; filter: blur(38px) saturate(1.2); opacity: .38; }
+  #shade { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; background: linear-gradient(90deg, rgba(11,13,17,.95) 0%, rgba(11,13,17,.6) 55%, rgba(11,13,17,.85) 100%); }
+  #app { position: relative; padding: 36px 72px; height: 1080px; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 36px; height: 64px; }
+  .logo { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 38px; }
   .logo span { color: var(--accent); }
-  nav { display: flex; gap: 10px; flex: 1; }
-  .tab { padding: 12px 24px; border-radius: 999px; font-size: 22px; color: var(--dim); border: 3px solid transparent; }
-  .tab.on { background: var(--text); color: var(--bg); font-weight: 600; }
+  nav { display: flex; gap: 8px; flex: 1; }
+  .tab { padding: 10px 24px; border-radius: 999px; font-size: 22px; color: var(--dim); border: 3px solid transparent; }
+  .tab.on { background: rgba(238,241,245,.14); color: var(--text); font-weight: 600; }
+  .tab.focus { background: var(--text); color: var(--bg); }
+  .chip { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--chip); font-size: 20px; color: var(--dim); }
   .clock { font-size: 24px; color: var(--dim); }
-  .hero { display: flex; gap: 40px; background: var(--panel); border-radius: 24px; padding: 36px 44px; height: 330px; }
-  .poster { flex-shrink: 0; width: 210px; height: 258px; border-radius: 14px; display: flex; align-items: flex-end; padding: 16px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1; }
+  #info { height: 360px; padding-top: 34px; display: flex; gap: 34px; }
+  #info .big { width: 214px; height: 321px; border-radius: 10px; background-size: cover; background-position: center; flex-shrink: 0; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
   .eyebrow { font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
-  h1 { margin: 10px 0; font-family: 'Space Grotesk', sans-serif; font-size: 58px; line-height: 1.05; }
-  h1 small { font-weight: 500; color: var(--mute); font-size: 36px; }
-  .why { font-size: 24px; color: var(--dim); margin: 0 0 18px; }
-  .btns { display: flex; gap: 16px; }
-  .btn { height: 64px; padding: 0 30px; border-radius: 12px; background: var(--btn); color: var(--text); font: 500 22px Inter, sans-serif; display: flex; align-items: center; border: 4px solid transparent; }
-  .rows { flex: 1; overflow: hidden; }
-  .rowsInner { transition: transform .2s; }
-  .row { margin-bottom: 28px; }
+  h1 { margin: 8px 0 10px; font-family: 'Space Grotesk', sans-serif; font-size: 60px; line-height: 1.04; max-width: 1300px; }
+  h1 small { font-weight: 500; color: var(--mute); font-size: 34px; }
+  .meta { font-size: 24px; color: var(--dim); margin-bottom: 16px; }
+  .srcs { display: flex; gap: 10px; flex-wrap: wrap; }
+  .s { padding: 8px 16px; border-radius: 10px; background: var(--chip); font-size: 20px; }
+  .s.free { color: var(--free); } .s.leaving { color: var(--leave); } .s.rent { color: var(--mute); }
+  .btns { display: flex; gap: 14px; margin-top: 20px; }
+  .btn { height: 60px; padding: 0 28px; border-radius: 10px; background: var(--chip); font: 500 22px Inter, sans-serif; display: flex; align-items: center; border: 4px solid transparent; }
+  .btn.focus { background: var(--accent); color: #14110A; border-color: #fff; }
+  #rowsWrap { flex: 1; overflow: hidden; margin-top: 10px; }
+  #rows { transition: transform .25s; }
+  .row { height: 392px; }
   .row h2 { margin: 0 0 14px; font-size: 26px; font-weight: 600; }
   .row h2 span { color: var(--mute); font-weight: 400; font-size: 20px; }
-  .track { display: flex; gap: 20px; transition: transform .2s; }
-  .card { flex-shrink: 0; width: 180px; height: 228px; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border: 4px solid transparent; }
-  .card .badge { align-self: flex-start; font-size: 15px; font-weight: 600; padding: 4px 9px; border-radius: 7px; background: rgba(0,0,0,.55); color: #fff; }
-  .card .t { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.15; }
-  .focus { border-color: #fff !important; transform: scale(1.06); box-shadow: 0 0 0 4px rgba(242,180,65,.35); }
-  .btn.focus { background: var(--accent); color: #14110A; transform: none; }
-  #detail { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); display: none; padding: 80px 120px; gap: 70px; }
-  #detail.open { display: flex; }
-  #detail .poster { width: 380px; height: 520px; font-size: 40px; }
-  .srcs { display: flex; flex-direction: column; gap: 14px; max-width: 900px; margin-top: 26px; }
-  .src { display: flex; align-items: center; gap: 20px; height: 80px; padding: 0 26px; border-radius: 14px; background: var(--chip); font-size: 26px; border: 4px solid transparent; }
+  .track { display: flex; gap: 22px; transition: transform .25s; padding: 6px 0 0 6px; }
+  .card { position: relative; flex-shrink: 0; width: 210px; height: 315px; border-radius: 10px; background-size: cover; background-position: center; border: 4px solid transparent; transition: transform .15s; overflow: hidden; }
+  .card .ph { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.15; }
+  .card .badge { position: absolute; left: 8px; top: 8px; font-size: 14px; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,.7); }
+  .card .badge.leaving { background: var(--leave); color: #1a0d08; }
+  .card.focus { border-color: #fff; transform: scale(1.08); z-index: 2; box-shadow: 0 14px 34px rgba(0,0,0,.6); }
+  .page { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; display: none; }
+  .page.open { display: block; }
+  #detail .inner { position: relative; display: flex; gap: 70px; padding: 110px 120px; }
+  #detail .poster { position: relative; width: 420px; height: 630px; border-radius: 14px; background-size: cover; background-position: center; flex-shrink: 0; box-shadow: 0 24px 60px rgba(0,0,0,.6); overflow: hidden; }
+  #detail .poster .ph { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 40px; }
+  .list { display: flex; flex-direction: column; gap: 14px; max-width: 980px; margin-top: 24px; }
+  .src { display: flex; align-items: center; gap: 20px; height: 82px; padding: 0 28px; border-radius: 14px; background: var(--chip); font-size: 28px; border: 4px solid transparent; }
   .src .k { margin-left: auto; font-size: 20px; color: var(--dim); }
-  .src .k.free { color: var(--free); font-weight: 600; }
-  .hint { position: fixed; bottom: 26px; right: 72px; font-size: 18px; color: var(--mute); }
-  #err { color: #f08a6c; font-size: 22px; }
+  .src.focus { border-color: #fff; background: rgba(60,70,90,.95); }
+  #search .inner { position: relative; padding: 70px 120px; }
+  #q { width: 1100px; height: 84px; border-radius: 14px; border: 4px solid transparent; background: var(--chip); color: var(--text); font: 500 34px Inter, sans-serif; padding: 0 28px; outline: none; }
+  #q.focus { border-color: #fff; }
+  #results { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 30px; }
+  .apps { display: flex; gap: 14px; margin-top: 24px; flex-wrap: wrap; }
+  #toast { position: fixed; left: 50%; bottom: 60px; transform: translateX(-50%); background: rgba(20,24,32,.96); border: 2px solid var(--accent); padding: 18px 30px; border-radius: 14px; font-size: 24px; display: none; max-width: 1400px; text-align: center; }
+  #debug { position: fixed; right: 30px; top: 120px; width: 760px; max-height: 860px; overflow: hidden; background: rgba(0,0,0,.92); font: 16px monospace; padding: 16px; margin: 0; display: none; white-space: pre-wrap; }
+  .hint { position: fixed; bottom: 22px; right: 72px; font-size: 18px; color: var(--mute); }
 </style>
 </head>
 <body>
+<div id="backdrop"></div><div id="shade"></div>
 <div id="app">
   <header>
     <div class="logo">Hub<span>TV</span></div>
     <nav id="tabs"></nav>
+    <div class="chip" id="lights" style="display:none"></div>
     <div class="clock" id="clock"></div>
   </header>
-  <section class="hero" id="hero"></section>
-  <div class="rows"><div class="rowsInner" id="rows"></div></div>
-  <div id="err"></div>
+  <section id="info"></section>
+  <div id="rowsWrap"><div id="rows"></div></div>
 </div>
-<div id="detail"></div>
-<div class="hint">Arrows to move · OK to open · Back to close</div>
+<div class="page" id="detail"></div>
+<div class="page" id="search"></div>
+<div id="toast"></div>
+<pre id="debug"></pre>
+<div class="hint">Arrows · OK · Back · Red button: diagnostics</div>
 <script>
 (function () {
   "use strict";
-  var COLORS = ["#2E5D58", "#3B4A6B", "#5B3A4E", "#40573A", "#5A4A2E", "#2E4F5B", "#4A3B2E", "#6B2E4A", "#2E3F5B", "#3D5B4A", "#5B2E2E", "#3B3B5B"];
-  var KIND_LABEL = { free: "Free", included: "Included", rent: "Rent" };
-  var titles = [], rows = [], focus = { area: "hero", row: 0, col: 0 }, detailOpen = null, detailIdx = 0;
+  var DATA_URL = "https://lindennic-alt.github.io/wall/tv/shelf.json";
+  var COLORS = ["#2E5D58", "#3B4A6B", "#5B3A4E", "#40573A", "#5A4A2E", "#2E4F5B", "#4A3B2E", "#6B2E4A", "#2E3F5B", "#3D5B4A"];
+  var KIND = { free: "Free", included: "Family account", leaving: "Leaving soon (cancelled)", rent: "Rent or buy" };
+  var ORDER = { free: 0, leaving: 1, included: 2, rent: 3 };
+  var APP_MATCH = { "Netflix": /netflix/i, "Prime Video": /prime ?video|amazon/i, "Disney+": /disney/i, "Crave": /crave/i,
+    "Apple TV+": /apple ?tv/i, "Plex": /^plex/i, "Tubi": /tubi/i, "Kanopy": /kanopy/i, "Pluto TV": /pluto/i,
+    "YouTube": /^youtube$/i, "Global TV": /global/i, "Knowledge": /knowledge/i };
+  var TABS = ["Home", "Search", "PS5"];
+  var SEARCH_APPS = ["Kanopy", "Crave", "Disney+", "Prime Video", "Apple TV+", "Netflix", "Tubi", "Plex"];
+
+  var titles = [], rows = [], pickT = null, lightsOut = "";
+  var area = "pick", tabIdx = 0, rowIdx = 0, colIdx = [], btnIdx = 0, page = null, detailT = null, srcIdx = 0;
+  var searchFocus = "q", resIdx = 0, results = [], installed = null;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
-  function color(t) { return COLORS[hash(t.id) % COLORS.length]; }
-  function best(t) { var order = { free: 0, included: 1, rent: 2 }; return t.sources.slice().sort(function (a, b) { return order[a.kind] - order[b.kind]; })[0]; }
-  function canWatch(t) { return t.sources.some(function (s) { return s.kind !== "rent"; }); }
-  // Calgary time: Alberta is UTC-6 all year (2026); the TV's own zone may still say UTC-7.
-  function now() { var d = new Date(); return new Date(d.getTime() + (d.getTimezoneOffset() - 360) * 60000); }
+  // Calgary time: Alberta is UTC-6 all year; the TV's own zone may still say UTC-7.
+  function toCal(d) { return new Date(d.getTime() + (d.getTimezoneOffset() - 360) * 60000); }
+  function now() { return toCal(new Date()); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function fmtTime(d) { var h = d.getHours(), m = d.getMinutes(); var ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return h + ":" + pad(m) + " " + ap; }
+  function fmt(d) { var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return h + ":" + pad(m) + " " + ap; }
+  function sorted(t) { return t.sources.slice().sort(function (a, b) { return ORDER[a.kind] - ORDER[b.kind]; }); }
+  function best(t) { return sorted(t)[0]; }
+  function canWatch(t) { return t.sources.some(function (s) { return s.kind !== "rent"; }); }
+  function leaving(t) { return t.sources.some(function (s) { return s.kind === "leaving"; }); }
+  var broken = {};
+  function art(node, t, label) {
+    node.style.backgroundColor = COLORS[hash(t.id) % COLORS.length];
+    function fallback() { node.style.backgroundImage = "none"; if (label && !node.querySelector(".ph")) node.appendChild(el("div", "ph", t.title)); }
+    if (!t.poster || broken[t.poster]) { fallback(); return; }
+    node.style.backgroundImage = "url('" + t.poster + "')";
+    var img = new Image();
+    img.onerror = function () { broken[t.poster] = true; fallback(); };
+    img.src = t.poster;
+  }
+  function runtimeText(t) { if (!t.runtime) return ""; return Math.floor(t.runtime / 60) + " h " + (t.runtime % 60) + " m · ends " + fmt(new Date(now().getTime() + t.runtime * 60000)); }
+  function toast(msg) { var e = $("toast"); e.textContent = msg; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = "none"; }, 6000); }
 
-  function tick() {
-    var d = now();
-    var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    $("clock").textContent = days[d.getDay()] + " " + fmtTime(d);
+  /* ---------- opening apps (Tizen) ---------- */
+  function apps(cb) {
+    if (installed) return cb(installed);
+    try { tizen.application.getAppsInfo(function (list) { installed = list; cb(list); }, function () { cb([]); }); }
+    catch (e) { cb(null); }
+  }
+  function launch(service) {
+    var re = APP_MATCH[service];
+    if (!re) { toast(service + ": rent or buy it in the Prime Video or Apple TV app."); return; }
+    apps(function (list) {
+      if (list === null) { toast("Can't open apps from here yet. Press Home and open " + service + "."); return; }
+      var hit = list.filter(function (a) { return re.test(a.name || ""); })[0];
+      if (!hit) { toast(service + " isn't installed on this TV. Install it from Apps."); return; }
+      try { tizen.application.launch(hit.id, function () {}, function (e) { toast("Couldn't open " + service + ": " + e.message); }); }
+      catch (e) { toast("Couldn't open " + service + ": " + e.message); }
+    });
   }
 
-  function pick() {
-    // Tonight's pick: under 2 h, free or included for you, changes daily.
-    var pool = titles.filter(function (t) { return canWatch(t) && t.kind === "movie" && t.runtime && t.runtime <= 120; });
-    if (!pool.length) pool = titles;
-    var d = now(); var seed = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
-    return pool[seed % pool.length];
-  }
-
-  function buildRows() {
-    var watchable = titles.filter(canWatch);
-    var easy = watchable.filter(function (t) { return t.vibes.indexOf("funny") >= 0 || t.vibes.indexOf("cozy") >= 0 || t.vibes.indexOf("romance") >= 0; });
+  /* ---------- data ---------- */
+  function build() {
+    var watch = titles.filter(canWatch);
+    var easy = watch.filter(function (t) { return /funny|cozy|romance/.test(t.vibes.join(" ")); });
     var free = titles.filter(function (t) { return t.sources.some(function (s) { return s.kind === "free"; }); });
-    var shows = titles.filter(function (t) { return t.kind === "show"; });
-    var rent = titles.filter(function (t) { return !canWatch(t); });
     rows = [
-      { name: "Easy watch", note: "funny, cozy or romance · on your services", items: easy },
+      { name: "Before Netflix ends", note: "on your shelf and on Netflix for now", items: titles.filter(leaving) },
+      { name: "Easy watch", note: "funny, cozy or romance", items: easy },
       { name: "Free tonight", note: "Kanopy, Plex, Tubi and other free services", items: free },
-      { name: "On your services", note: "Netflix, Crave, Disney+, Prime, Apple TV+", items: watchable },
-      { name: "Shows", note: "", items: shows },
-      { name: "Rent only", note: "not on anything you have", items: rent }
+      { name: "On your services", note: "Crave, Disney+, Prime, Apple TV+", items: watch.filter(function (t) { return t.sources.some(function (s) { return s.kind === "included" || s.kind === "free"; }); }) },
+      { name: "Shows", note: "", items: titles.filter(function (t) { return t.kind === "show"; }) },
+      { name: "Rent only", note: "not on anything you have", items: titles.filter(function (t) { return !canWatch(t); }) }
     ].filter(function (r) { return r.items.length; });
+    colIdx = rows.map(function () { return 0; });
+    var pool = watch.filter(function (t) { return t.kind === "movie" && t.runtime && t.runtime <= 120 && t.poster; });
+    var d = now(); pickT = pool.length ? pool[(d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % pool.length] : titles[0];
   }
 
+  /* ---------- rendering ---------- */
+  function renderTabs() {
+    var nav = $("tabs"); nav.innerHTML = "";
+    TABS.forEach(function (n, i) { nav.appendChild(el("div", "tab" + (i === 0 ? " on" : "") + (area === "tabs" && tabIdx === i ? " focus" : ""), n)); });
+  }
+  function renderInfo(t, isPick) {
+    var info = $("info"); info.innerHTML = "";
+    var big = el("div", "big"); art(big, t); info.appendChild(big);
+    var col = el("div");
+    col.appendChild(el("div", "eyebrow", isPick ? "Tonight's pick · from your shelf" : (t.kind === "show" ? "Show" : "Movie") + " · on your shelf"));
+    var h = el("h1", null, t.title + " "); if (t.year) h.appendChild(el("small", null, "(" + t.year + ")")); col.appendChild(h);
+    col.appendChild(el("div", "meta", [runtimeText(t), t.vibes.join(", ")].filter(Boolean).join("  ·  ")));
+    var s = el("div", "srcs"); sorted(t).forEach(function (x) { s.appendChild(el("span", "s " + x.kind, x.name)); }); col.appendChild(s);
+    if (isPick) {
+      var b = el("div", "btns");
+      ["Watch", "Another pick"].forEach(function (n, i) { b.appendChild(el("div", "btn" + (area === "pick" && btnIdx === i ? " focus" : ""), n)); });
+      col.appendChild(b);
+    }
+    info.appendChild(col);
+    $("backdrop").style.backgroundImage = t.poster ? "url('" + t.poster + "')" : "none";
+  }
   function card(t) {
-    var c = el("div", "card"); c.style.background = color(t);
-    var b = best(t); c.appendChild(el("span", "badge", b.name));
-    c.appendChild(el("span", "t", t.title)); return c;
+    var c = el("div", "card"); art(c, t, true);
+    var b = best(t);
+    if (b.kind === "leaving") c.appendChild(el("div", "badge leaving", "Leaving Netflix"));
+    else if (b.kind === "free") c.appendChild(el("div", "badge", b.name));
+    return c;
   }
-
-  function render() {
-    var tabs = $("tabs"); tabs.innerHTML = "";
-    ["Home", "Search (soon)", "Plex (soon)", "Shelf"].forEach(function (n, i) { tabs.appendChild(el("div", "tab" + (i === 0 ? " on" : ""), n)); });
-
-    var p = rows.pickTitle, hero = $("hero"); hero.innerHTML = "";
-    var po = el("div", "poster", p.title); po.style.background = color(p); hero.appendChild(po);
-    var info = el("div"); info.style.flex = "1";
-    info.appendChild(el("div", "eyebrow", "Tonight's pick · from your shelf"));
-    var h = el("h1", null, p.title + " "); if (p.year) h.appendChild(el("small", null, "(" + p.year + ")")); info.appendChild(h);
-    var ends = p.runtime ? " · ends " + fmtTime(new Date(now().getTime() + p.runtime * 60000)) + " if you start now" : "";
-    info.appendChild(el("p", "why", (p.runtime ? Math.floor(p.runtime / 60) + " h " + (p.runtime % 60) + " m" : "") + ends + " · " + best(p).name));
-    var btns = el("div", "btns");
-    btns.appendChild(el("div", "btn", "Where to watch")); btns.appendChild(el("div", "btn", "Another pick"));
-    info.appendChild(btns); hero.appendChild(info);
-
+  function renderRows() {
     var wrap = $("rows"); wrap.innerHTML = "";
     rows.forEach(function (r) {
-      var row = el("div", "row"); var h2 = el("h2", null, r.name + " ");
-      h2.appendChild(el("span", null, r.note ? "· " + r.note + " · " + r.items.length : String(r.items.length))); row.appendChild(h2);
+      var row = el("div", "row"), h = el("h2", null, r.name + " ");
+      h.appendChild(el("span", null, (r.note ? "· " + r.note + " · " : "· ") + r.items.length)); row.appendChild(h);
       var track = el("div", "track"); r.items.forEach(function (t) { track.appendChild(card(t)); }); row.appendChild(track);
       wrap.appendChild(row);
     });
-    paintFocus();
+  }
+  function paint() {
+    renderTabs();
+    var f = document.querySelectorAll("#rows .card.focus"); for (var i = 0; i < f.length; i++) f[i].classList.remove("focus");
+    var tracks = document.querySelectorAll("#rows .track");
+    if (area === "rows" && rows.length) {
+      tracks[rowIdx].children[colIdx[rowIdx]].classList.add("focus");
+      renderInfo(rows[rowIdx].items[colIdx[rowIdx]], false);
+    } else renderInfo(pickT, true);
+    for (var j = 0; j < tracks.length; j++) tracks[j].style.transform = "translateX(" + (-Math.max(0, colIdx[j] - 3) * 232) + "px)";
+    $("rows").style.transform = "translateY(" + (-(area === "rows" ? rowIdx : 0) * 392) + "px)";
   }
 
-  function paintFocus() {
-    var all = document.querySelectorAll(".focus"); for (var i = 0; i < all.length; i++) all[i].classList.remove("focus");
-    var tracks = document.querySelectorAll(".track");
-    if (focus.area === "hero") {
-      document.querySelectorAll("#hero .btn")[focus.col].classList.add("focus");
-      $("rows").style.transform = "translateY(0)";
-      for (var j = 0; j < tracks.length; j++) tracks[j].style.transform = "translateX(0)";
-    } else {
-      var track = tracks[focus.row], c = track.children[focus.col];
-      c.classList.add("focus");
-      var shift = Math.max(0, focus.col - 3) * 200; track.style.transform = "translateX(" + (-shift) + "px)";
-      var rowEls = document.querySelectorAll(".row"); var y = 0; for (var k = 0; k < focus.row; k++) y += rowEls[k].offsetHeight + 28;
-      $("rows").style.transform = "translateY(" + (-Math.max(0, y - 0)) + "px)";
-    }
-  }
-
+  /* ---------- detail page ---------- */
   function openDetail(t) {
-    detailOpen = t; detailIdx = 0;
+    page = "detail"; detailT = t; srcIdx = 0;
     var d = $("detail"); d.innerHTML = "";
-    var po = el("div", "poster", t.title); po.style.background = color(t); d.appendChild(po);
-    var info = el("div"); info.style.flex = "1";
-    info.appendChild(el("div", "eyebrow", "On your shelf"));
-    var h = el("h1", null, t.title + " "); if (t.year) h.appendChild(el("small", null, "(" + t.year + ")")); info.appendChild(h);
-    var meta = [];
-    if (t.runtime) meta.push(Math.floor(t.runtime / 60) + " h " + (t.runtime % 60) + " m", "ends " + fmtTime(new Date(now().getTime() + t.runtime * 60000)) + " if you start now");
-    if (t.vibes.length) meta.push(t.vibes.join(", "));
-    info.appendChild(el("p", "why", meta.join(" · ")));
-    info.appendChild(el("div", "eyebrow", "Where to watch"));
-    var list = el("div", "srcs");
-    var order = { free: 0, included: 1, rent: 2 };
-    t.sources.slice().sort(function (a, b) { return order[a.kind] - order[b.kind]; }).forEach(function (s) {
-      var r = el("div", "src"); r.appendChild(el("span", null, s.name));
-      r.appendChild(el("span", "k" + (s.kind === "free" ? " free" : ""), KIND_LABEL[s.kind] + (s.kind === "included" && s.name !== "Netflix" ? " · family account" : "")));
-      list.appendChild(r);
+    var bd = el("div"); bd.style.cssText = "position:absolute;left:-60px;top:-60px;width:2040px;height:1200px;background-size:cover;background-position:center 25%;filter:blur(40px);opacity:.45;";
+    if (t.poster) bd.style.backgroundImage = "url('" + t.poster + "')";
+    d.appendChild(bd);
+    var sh = el("div"); sh.style.cssText = "position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(11,13,17,.7)"; d.appendChild(sh);
+    var inner = el("div", "inner"), po = el("div", "poster"); art(po, t, true); inner.appendChild(po);
+    var col = el("div");
+    col.appendChild(el("div", "eyebrow", "Where to watch · OK opens the app"));
+    var h = el("h1", null, t.title + " "); if (t.year) h.appendChild(el("small", null, "(" + t.year + ")")); col.appendChild(h);
+    col.appendChild(el("div", "meta", [runtimeText(t), t.vibes.join(", ")].filter(Boolean).join("  ·  ")));
+    var list = el("div", "list");
+    sorted(t).forEach(function (s) {
+      var r = el("div", "src"); r.appendChild(el("span", null, (s.kind === "rent" ? "" : "Open ") + s.name));
+      r.appendChild(el("span", "k", KIND[s.kind])); list.appendChild(r);
     });
-    info.appendChild(list); d.appendChild(info);
+    col.appendChild(list); inner.appendChild(col); d.appendChild(inner);
     d.classList.add("open"); paintDetail();
   }
-  function paintDetail() {
-    var s = document.querySelectorAll("#detail .src");
-    for (var i = 0; i < s.length; i++) s[i].classList.toggle("focus", i === detailIdx);
-  }
-  function closeDetail() { detailOpen = null; $("detail").classList.remove("open"); }
+  function paintDetail() { var s = document.querySelectorAll("#detail .src"); for (var i = 0; i < s.length; i++) s[i].classList.toggle("focus", i === srcIdx); }
 
+  /* ---------- search page ---------- */
+  function openSearch() {
+    page = "search"; searchFocus = "q"; resIdx = 0;
+    var p = $("search"); p.innerHTML = "";
+    var sh = el("div"); sh.style.cssText = "position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(11,13,17,.97)"; p.appendChild(sh);
+    var inner = el("div", "inner");
+    inner.appendChild(el("div", "eyebrow", "Search your shelf · or open an app to search it"));
+    var q = el("input"); q.id = "q"; q.placeholder = "Press OK to type a title"; q.setAttribute("autocomplete", "off"); inner.appendChild(q);
+    var a = el("div", "apps"); a.id = "searchApps"; inner.appendChild(a);
+    var r = el("div"); r.id = "results"; inner.appendChild(r);
+    p.appendChild(inner); p.classList.add("open");
+    q.addEventListener("input", runSearch);
+    runSearch(); paintSearch();
+  }
+  function runSearch() {
+    var v = ($("q").value || "").toLowerCase().trim();
+    results = v ? titles.filter(function (t) { return t.title.toLowerCase().indexOf(v) >= 0; }).slice(0, 14) : [];
+    var r = $("results"); r.innerHTML = ""; results.forEach(function (t) { r.appendChild(card(t)); });
+    if (v && !results.length) r.appendChild(el("div", "meta", "Not on your shelf. Open an app above to search it there (Kanopy is good for older films)."));
+    var a = $("searchApps"); a.innerHTML = "";
+    SEARCH_APPS.forEach(function (n) { a.appendChild(el("div", "btn", "Open " + n)); });
+    paintSearch();
+  }
+  function paintSearch() {
+    $("q").classList.toggle("focus", searchFocus === "q");
+    var b = document.querySelectorAll("#searchApps .btn"); for (var i = 0; i < b.length; i++) b[i].classList.toggle("focus", searchFocus === "apps" && i === resIdx);
+    var c = document.querySelectorAll("#results .card"); for (var j = 0; j < c.length; j++) c[j].classList.toggle("focus", searchFocus === "res" && j === resIdx);
+  }
+  function leaveInput() { $("q").blur(); searchFocus = results.length ? "res" : "apps"; resIdx = 0; paintSearch(); }
+
+  function closePage() { var p = $(page); if (p) p.classList.remove("open"); page = null; paint(); }
+
+  /* ---------- remote keys ---------- */
   function key(e) {
-    var k = e.keyCode;
-    var LEFT = 37, UP = 38, RIGHT = 39, DOWN = 40, OK = 13, BACK = [10009, 8, 27];
-    if (detailOpen) {
+    var k = e.keyCode, L = 37, U = 38, R = 39, D = 40, OK = 13;
+    var typing = document.activeElement && document.activeElement.id === "q";
+    var BACK = k === 10009 || k === 27 || (k === 8 && !typing);
+    if (k === 403) { toggleDebug(); e.preventDefault(); return; }
+    if (page === "detail") {
       var n = document.querySelectorAll("#detail .src").length;
-      if (k === UP) detailIdx = Math.max(0, detailIdx - 1);
-      else if (k === DOWN) detailIdx = Math.min(n - 1, detailIdx + 1);
-      else if (BACK.indexOf(k) >= 0) closeDetail();
-      if (detailOpen) paintDetail();
-      e.preventDefault(); return;
+      if (k === U) srcIdx = Math.max(0, srcIdx - 1); else if (k === D) srcIdx = Math.min(n - 1, srcIdx + 1);
+      else if (k === OK) launch(sorted(detailT)[srcIdx].name); else if (BACK) { closePage(); e.preventDefault(); return; }
+      paintDetail(); e.preventDefault(); return;
     }
-    if (focus.area === "hero") {
-      if (k === LEFT) focus.col = Math.max(0, focus.col - 1);
-      else if (k === RIGHT) focus.col = Math.min(1, focus.col + 1);
-      else if (k === DOWN && rows.length) { focus.area = "rows"; focus.row = 0; focus.col = 0; }
+    if (page === "search") {
+      if (typing) { if (k === 10009 || k === 27 || k === D || k === OK || k === 65376 || k === 65385) { leaveInput(); e.preventDefault(); } return; }
+      if (BACK) { closePage(); e.preventDefault(); return; }
+      if (searchFocus === "q") { if (k === OK) $("q").focus(); else if (k === D) { searchFocus = "apps"; resIdx = 0; } }
+      else if (searchFocus === "apps") {
+        if (k === L) resIdx = Math.max(0, resIdx - 1); else if (k === R) resIdx = Math.min(SEARCH_APPS.length - 1, resIdx + 1);
+        else if (k === U) searchFocus = "q"; else if (k === D && results.length) { searchFocus = "res"; resIdx = 0; }
+        else if (k === OK) launch(SEARCH_APPS[resIdx]);
+      } else {
+        var perRow = 7;
+        if (k === L) resIdx = Math.max(0, resIdx - 1); else if (k === R) resIdx = Math.min(results.length - 1, resIdx + 1);
+        else if (k === U) { if (resIdx < perRow) { searchFocus = "apps"; resIdx = 0; } else resIdx -= perRow; }
+        else if (k === D) resIdx = Math.min(results.length - 1, resIdx + perRow);
+        else if (k === OK) { openDetail(results[resIdx]); e.preventDefault(); return; }
+      }
+      paintSearch(); e.preventDefault(); return;
+    }
+    if (area === "tabs") {
+      if (k === L) tabIdx = Math.max(0, tabIdx - 1); else if (k === R) tabIdx = Math.min(TABS.length - 1, tabIdx + 1);
+      else if (k === D) area = "pick";
       else if (k === OK) {
-        if (focus.col === 0) openDetail(rows.pickTitle);
-        else { var pool = titles.filter(canWatch); rows.pickTitle = pool[Math.floor(Math.random() * pool.length)]; render(); }
+        if (TABS[tabIdx] === "Search") { openSearch(); e.preventDefault(); return; }
+        if (TABS[tabIdx] === "PS5") toast("PS5: press the PS button on the controller and the TV switches to it (needs Anynet+ HDMI-CEC on). Or Home → Connected Devices → PS5.");
+        else area = "pick";
+      }
+    } else if (area === "pick") {
+      if (k === L) btnIdx = 0; else if (k === R) btnIdx = 1;
+      else if (k === U) { area = "tabs"; tabIdx = 0; } else if (k === D && rows.length) { area = "rows"; rowIdx = 0; }
+      else if (k === OK) {
+        if (btnIdx === 0) { openDetail(pickT); e.preventDefault(); return; }
+        var pool = titles.filter(function (t) { return canWatch(t) && t.poster; }); pickT = pool[Math.floor(Math.random() * pool.length)];
       }
     } else {
-      var len = rows[focus.row].items.length;
-      if (k === LEFT) focus.col = Math.max(0, focus.col - 1);
-      else if (k === RIGHT) focus.col = Math.min(len - 1, focus.col + 1);
-      else if (k === UP) { if (focus.row === 0) { focus.area = "hero"; focus.col = 0; } else { focus.row--; focus.col = Math.min(focus.col, rows[focus.row].items.length - 1); } }
-      else if (k === DOWN && focus.row < rows.length - 1) { focus.row++; focus.col = Math.min(focus.col, rows[focus.row].items.length - 1); }
-      else if (k === OK) openDetail(rows[focus.row].items[focus.col]);
+      var len = rows[rowIdx].items.length;
+      if (k === L) colIdx[rowIdx] = Math.max(0, colIdx[rowIdx] - 1);
+      else if (k === R) colIdx[rowIdx] = Math.min(len - 1, colIdx[rowIdx] + 1);
+      else if (k === U) { if (rowIdx === 0) area = "pick"; else rowIdx--; }
+      else if (k === D && rowIdx < rows.length - 1) rowIdx++;
+      else if (k === OK) { openDetail(rows[rowIdx].items[colIdx[rowIdx]]); e.preventDefault(); return; }
     }
-    paintFocus(); e.preventDefault();
+    paint(); e.preventDefault();
   }
 
-  try { if (window.tizen && tizen.tvinputdevice) ["MediaPlayPause", "ColorF0Red"].forEach(function (n) { try { tizen.tvinputdevice.registerKey(n); } catch (x) {} }); } catch (x) {}
-  document.addEventListener("keydown", key);
+  function toggleDebug() {
+    var d = $("debug"); if (d.style.display === "block") { d.style.display = "none"; return; }
+    var lines = ["Hub TV diagnostics", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
+    apps(function (list) {
+      lines.push(list === null ? "apps: can't list (no tizen.application)" : "apps installed: " + list.length);
+      if (list) list.slice(0, 70).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); });
+      d.textContent = lines.join("\n"); d.style.display = "block";
+    });
+  }
+
+  function tick() {
+    var d = now(), days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    $("clock").textContent = days[d.getDay()] + " " + fmt(d);
+    var lc = $("lights");
+    if (!lightsOut) return;
+    var lo = new Date(lightsOut), ms = lo.getTime() - Date.now();
+    if (ms > -3 * 3600000 && ms < 6 * 3600000) {
+      lc.textContent = (ms < 0 ? "Past lights out " : "Lights out ") + fmt(toCal(lo));
+      lc.style.display = "flex"; lc.style.color = ms < 3600000 ? "#F2B441" : "";
+    } else lc.style.display = "none";
+  }
+
+  try { if (window.tizen && tizen.tvinputdevice) ["ColorF0Red", "MediaPlayPause"].forEach(function (n) { try { tizen.tvinputdevice.registerKey(n); } catch (x) {} }); } catch (x) {}
+  document.addEventListener("keydown", key, true);
   tick(); setInterval(tick, 15000);
 
   var xhr = new XMLHttpRequest();
-  xhr.open("GET", "shelf.json?v=" + Date.now());
+  xhr.open("GET", DATA_URL + "?v=" + Date.now());
   xhr.onload = function () {
-    try { titles = JSON.parse(xhr.responseText).titles; buildRows(); rows.pickTitle = pick(); render(); }
-    catch (e) { $("err").textContent = "Couldn't read the shelf: " + e.message; }
+    try {
+      var data = JSON.parse(xhr.responseText); titles = data.titles; lightsOut = data.lights_out || ""; window.__built = data.built;
+      build(); renderRows(); paint(); tick();
+    } catch (e) { toast("Couldn't read the shelf: " + e.message); }
   };
-  xhr.onerror = function () { $("err").textContent = "Couldn't load the shelf (network)."; };
+  xhr.onerror = function () { toast("Couldn't load the shelf (network)."); };
   xhr.send();
 })();
 </script>
