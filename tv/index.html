@@ -257,33 +257,8 @@
       var r = el("div", "src"); r.appendChild(el("span", null, (s.kind === "rent" ? "" : "Open ") + s.name));
       r.appendChild(el("span", "k", KIND[s.kind])); list.appendChild(r);
     });
-    extras(t).forEach(function (x) { var r = el("div", "src"); r.appendChild(el("span", null, x.label)); r.appendChild(el("span", "k", "test")); list.appendChild(r); });
     col.appendChild(list); inner.appendChild(col); d.appendChild(inner);
     d.classList.add("open"); paintDetail();
-  }
-  /* Samsung search test (2026-12-02): the helper drives Samsung's own search over the TV's
-     remote-control channel (as SmartThings does). Remove if the test fails. */
-  function extras(t) {
-    var x = [{ label: "Find with Samsung search", mode: "search" }];
-    if (t.sources.some(function (s) { return s.name === "Disney+"; })) x.push({ label: "Disney+ by link", mode: "link" });
-    return x;
-  }
-  function samsungTest(t, x) {
-    var tok = ""; try { tok = localStorage.getItem("hubtv_ss_token") || ""; } catch (e) {}
-    toast(x.mode === "search" ? "Searching Samsung for " + t.title + "… (first time: press Allow on the TV pop-up)" : "Opening Disney+ by link…");
-    function run(app) {
-      helper("/samsung?mode=" + x.mode + "&q=" + encodeURIComponent(t.title) + "&token=" + encodeURIComponent(tok) +
-        (app ? "&app=" + encodeURIComponent(app) + "&link=" + encodeURIComponent("https://www.disneyplus.com/search?q=" + t.title) : ""), function (ok, d) {
-        if (!ok) return toast("Samsung test: " + ((d && d.error) || "helper not updated, restart the TV"));
-        setTimeout(function () { helper("/samsunglog", function (ok2, l) { if (ok2 && l.token) { try { localStorage.setItem("hubtv_ss_token", l.token); } catch (e) {} } }); }, 15000);
-      });
-    }
-    if (x.mode === "search") return run("");
-    helper("/apps", function (okA, dA) {
-      var hit = okA && dA.apps.filter(function (a) { return /disney/i.test(a.name || "") && a.show !== false; })[0];
-      if (!hit) return toast("Disney+ not found on this TV");
-      run(hit.id);
-    });
   }
   function paintDetail() { var s = document.querySelectorAll("#detail .src"); for (var i = 0; i < s.length; i++) s[i].classList.toggle("focus", i === srcIdx); }
 
@@ -328,7 +303,7 @@
     if (page === "detail") {
       var n = document.querySelectorAll("#detail .src").length;
       if (k === U) srcIdx = Math.max(0, srcIdx - 1); else if (k === D) srcIdx = Math.min(n - 1, srcIdx + 1);
-      else if (k === OK) { var ns = sorted(detailT).length; if (srcIdx >= ns) samsungTest(detailT, extras(detailT)[srcIdx - ns]); else launch(sorted(detailT)[srcIdx].name, detailT); } else if (BACK) { closePage(); e.preventDefault(); return; }
+      else if (k === OK) launch(sorted(detailT)[srcIdx].name, detailT); else if (BACK) { closePage(); e.preventDefault(); return; }
       paintDetail(); e.preventDefault(); return;
     }
     if (page === "search") {
@@ -402,7 +377,6 @@
     var lines = ["Hub TV diagnostics (press Info again to close)", "page: " + location.href.split("?")[0], "tizen object: " + (typeof tizen !== "undefined"), "shelf built: " + (window.__built || "?")];
     helper("/apps", function (ok, dd) {
       lines.push("helper: " + (ok ? "running, " + dd.apps.length + " apps" : "not working (" + (dd && dd.error) + ")"));
-      if (ok) helper("/samsunglog", function (okS, sl) { if (okS && sl.log.length) { lines.splice(4, 0, "Samsung search test:", "  " + sl.log.join("\n  ")); d.textContent = lines.join("\n"); } });
       if (ok) { dd.apps.filter(function (a) { return a.show !== false; }).slice(0, 70).forEach(function (a) { lines.push("  " + a.name + "  " + a.id); }); d.textContent = lines.join("\n"); d.style.display = "block"; return; }
       directList();
     });
