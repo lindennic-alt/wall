@@ -64,16 +64,16 @@ server.listen(8083, '127.0.0.1');
 /* ---------- Samsung remote-control channel (test, 2026-12-02) ---------- */
 var ssLog = [], ssToken = '';
 function b64(x) { return (Buffer.from ? Buffer.from(String(x), 'utf8') : new Buffer(String(x), 'utf8')).toString('base64'); }
-function wsConnect(port, secure, path, onMsg, onOpen, onFail) {
+function wsConnect(host, port, secure, path, onMsg, onOpen, onFail) {
   var crypto = require('crypto');
   var key = crypto.randomBytes(16).toString('base64');
   var lib = require(secure ? 'tls' : 'net');
-  var opts = { host: '127.0.0.1', port: port, rejectUnauthorized: false };
+  var opts = { host: host, port: port, rejectUnauthorized: false };
   var sock, buf = Buffer.alloc ? Buffer.alloc(0) : new Buffer(0), up = false, failed = false;
   function fail(m) { if (!failed) { failed = true; onFail(m); } }
-  try { sock = secure ? lib.connect(opts) : lib.connect(port, '127.0.0.1'); } catch (e) { return fail(e.message); }
+  try { sock = secure ? lib.connect(opts) : lib.connect(port, host); } catch (e) { return fail(e.message); }
   sock.on(secure ? 'secureConnect' : 'connect', function () {
-    sock.write('GET ' + path + ' HTTP/1.1\r\nHost: 127.0.0.1:' + port + '\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
+    sock.write('GET ' + path + ' HTTP/1.1\r\nHost: ' + host + ':' + port + '\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n' +
       'Sec-WebSocket-Key: ' + key + '\r\nSec-WebSocket-Version: 13\r\n\r\n');
   });
   sock.on('error', function (e) { fail(e.code || e.message); });
@@ -106,21 +106,32 @@ function wsConnect(port, secure, path, onMsg, onOpen, onFail) {
 function samsung(q) {
   var tok = q.token || ssToken;
   var path = '/api/v2/channels/samsung.remote.control?name=' + encodeURIComponent(b64('Hub TV')) + (tok ? '&token=' + encodeURIComponent(tok) : '');
-  var tries = [[8002, true], [8001, false]];
+  // v2 (2026-12-02): 127.0.0.1 opened but the TV never granted access (timeOut). Try the TV's own
+  // network address first, so the TV sees it like a phone on the Wi-Fi.
+  var ips = [];
+  try {
+    var ni = require('os').networkInterfaces();
+    Object.keys(ni).forEach(function (n) { ni[n].forEach(function (a) { if (a.family === 'IPv4' && !a.internal) ips.push(a.address); }); });
+  } catch (e) { ssLog.push('no network list: ' + e.message); }
+  ssLog.push('TV addresses: ' + (ips.join(', ') || 'none found'));
+  var tries = [];
+  ips.forEach(function (ip) { tries.push([ip, 8002, true], [ip, 8001, false]); });
+  tries.push(['127.0.0.1', 8002, true]);
   (function attempt(k) {
     if (k >= tries.length) return ssLog.push('could not open the remote channel');
     var done = false, sent = false, send;
-    wsConnect(tries[k][0], tries[k][1], path, function (msg) {
+    wsConnect(tries[k][0], tries[k][1], tries[k][2], path, function (msg) {
       var m = {}; try { m = JSON.parse(msg); } catch (e) {}
       ssLog.push('event ' + (m.event || '?') + (m.event === 'ms.channel.connect' ? '' : ': ' + msg.slice(0, 160)));
+      if (m.event === 'ms.channel.timeOut' && !done) { attempt(k + 1); return; }
       if (m.event === 'ms.channel.unauthorized') ssLog.push('TV said no (press Allow on the TV pop-up, then try again)');
       if (m.event === 'ms.channel.connect') {
         if (m.data && m.data.token) ssToken = String(m.data.token);
         go();
       }
       if (m.event === 'ms.remote.imeStart' && q.mode === 'search' && !sent) typeIt();
-    }, function (s) { send = s; ssLog.push('remote channel open on port ' + tries[k][0] + ' (waiting for the TV to allow it)'); },
-    function (why) { ssLog.push('port ' + tries[k][0] + ': ' + why); if (!done) attempt(k + 1); });
+    }, function (s) { send = s; ssLog.push('remote channel open on ' + tries[k][0] + ':' + tries[k][1] + ' (waiting for the TV to allow it)'); },
+    function (why) { ssLog.push(tries[k][0] + ':' + tries[k][1] + ': ' + why); if (!done) attempt(k + 1); });
     function key(code) { send(JSON.stringify({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: code, Option: 'false', TypeOfRemote: 'SendRemoteKey' } })); ssLog.push('key ' + code); }
     function typeIt() {
       sent = true;
